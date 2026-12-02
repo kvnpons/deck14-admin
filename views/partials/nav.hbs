@@ -1,7 +1,8 @@
 <nav class="topnav">
   <div class="container nav-inner">
     <a class="brand" href="/"><img class="brand-logo" src="/assets/logo.png" alt="" />Deck14 Admin</a>
-    <ul class="nav-links">
+    <button type="button" class="nav-burger" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
+    <ul class="nav-links" id="nav-menu">
       <li><a href="/">Dashboard</a></li>
       <li><a href="/events">Events</a></li>
       <li><a href="/clients">Clients</a></li>
@@ -9,7 +10,7 @@
       <li><a href="/menu">Menu</a></li>
       <li><a href="/invoices">Invoices</a></li>
     </ul>
-    <div class="nav-right">
+    <div class="nav-right" id="nav-user">
       {{#if user}}
         <span class="user-email">{{user.username}}</span>
         <form method="POST" action="/auth/logout" style="display:inline"><button type="submit" class="btn btn-link">Sign out</button></form>
@@ -17,3 +18,13 @@
     </div>
   </div>
 </nav>
+<script>
+  (function () {
+    var nav = document.querySelector('.topnav');
+    var btn = nav.querySelector('.nav-burger');
+    btn.addEventListener('click', function () {
+      var open = nav.classList.toggle('nav-open');
+      btn.setAttribute('aria-expanded', open);
+    });
+  })();
+</script>

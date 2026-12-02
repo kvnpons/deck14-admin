@@ -183,3 +183,76 @@ form.card input { width: auto; }
 /* ---------- Pagination & charts ---------- */
 .pagination { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; }
 .chart-box { position: relative; height: 280px; }
+
+/* ---------- Mobile responsive ---------- */
+.nav-burger { display: none; }
+@media (max-width: 900px) {
+  .nav-inner { gap: 0.75rem; min-height: 56px; padding: 0.25rem 1rem; }
+  .nav-burger { display: flex; flex-direction: column; justify-content: center; gap: 5px; width: 44px; height: 44px; margin-left: auto; padding: 0 10px; background: transparent; border: 0; border-radius: 4px; cursor: pointer; }
+  .nav-burger:hover { background: rgba(255,255,255,.12); }
+  .nav-burger span { display: block; height: 2px; background: #fff; border-radius: 1px; transition: transform .2s, opacity .2s; }
+  .nav-open .nav-burger span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .nav-open .nav-burger span:nth-child(2) { opacity: 0; }
+  .nav-open .nav-burger span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+  .nav-links, .nav-right { display: none; flex-basis: 100%; }
+  .nav-links { flex-direction: column; padding-bottom: 0.25rem; }
+  .nav-links a { padding: 12px 8px; }
+  .nav-right { margin-left: 0; justify-content: space-between; padding-bottom: 0.5rem; }
+  .nav-open .nav-links { display: flex; }
+  .nav-open .nav-right { display: flex; }
+}
+@media (max-width: 640px) {
+  h1 { font-size: 1.5rem; }
+  .container { padding: 1rem 0.75rem; }
+  .card { padding: 1rem; }
+  .form-card, .form-card.form-card-wide { padding: 1rem; }
+  .page-head { align-items: flex-start; }
+  .page-head .actions, .actions { flex-wrap: wrap; }
+  .filters { flex-wrap: wrap; gap: 0.5rem; }
+  .filters select { flex: 1 1 140px; }
+  .kpi-row { gap: 1rem; }
+  .cards { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+  .stat .stat-value { font-size: 1.15rem; }
+  .card-head { flex-wrap: wrap; }
+  .form-actions { flex-wrap: wrap; }
+  .form-actions .btn { flex: 1 1 auto; }
+
+  /* tables scroll horizontally instead of overflowing the page */
+  .data-table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .data-table th, .data-table td { padding: 10px 12px; }
+
+  /* editable line items: stack each row as a card */
+  .line-items, .line-items thead, .line-items tbody, .line-items tr, .line-items td { display: block; width: 100%; }
+  .line-items { overflow: visible; }
+  .line-items thead { display: none; }
+  .line-items tr { position: relative; border: 1px solid var(--divider); border-radius: 4px; padding: 0.5rem; margin-bottom: 0.75rem; }
+  .line-items td { border: 0; padding: 0.25rem 0; }
+  .line-items td.col-qty, .line-items td.col-unit { width: 100%; }
+  .line-items td.col-qty::before { content: 'Qty'; }
+  .line-items td.col-unit::before { content: 'Amount / unit'; }
+  .line-items td.col-qty::before, .line-items td.col-unit::before { display: block; font-size: 0.75rem; color: var(--text-2); }
+  .line-items td.col-amt { text-align: right; padding-top: 0.25rem; width: 100%; }
+  .line-items td.col-x { position: absolute; top: 0; right: 0; width: auto; }
+
+  .dl-grid { grid-template-columns: 1fr; gap: 0.1rem; }
+  .dl-grid dt { margin-top: 0.5rem; }
+  .invoice-sheet { padding: 1rem; }
+  .invoice-head, .invoice-bill { flex-direction: column; align-items: flex-start; }
+  .invoice-head .meta, .invoice-bill > div[style] { text-align: left !important; }
+  .invoice-total { font-size: 1rem; }
+  .auth-card, .public-card { padding: 1.25rem; }
+  .pick-grid { grid-template-columns: 1fr; }
+  .builder-fields { grid-template-columns: 1fr; }
+  .chart-box { height: 220px; }
+}
+
+/* ---------- Loading overlay ---------- */
+.page-loader { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.8); backdrop-filter: blur(2px); }
+.page-loader[hidden] { display: none; }
+.loader-logo { width: 72px; height: 72px; object-fit: contain; animation: loader-pulse 1.2s ease-in-out infinite; }
+@keyframes loader-pulse {
+  0%, 100% { transform: scale(0.85) rotate(0deg); opacity: 0.6; }
+  50% { transform: scale(1.1) rotate(180deg); opacity: 1; }
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media print { .page-loader { display: none !important; } }

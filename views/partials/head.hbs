@@ -11,3 +11,26 @@
   <link rel="stylesheet" href="/static/css/style.css" />
 </head>
 <body>
+<div id="page-loader" class="page-loader" role="status" aria-live="polite" hidden>
+  <img src="/assets/logo.png" alt="" class="loader-logo" />
+  <span class="sr-only">Loading…</span>
+</div>
+<script>
+  (function () {
+    var el = document.getElementById('page-loader');
+    function show() { el.hidden = false; }
+    function hide() { el.hidden = true; }
+    window.addEventListener('pageshow', hide);
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+      if (a.origin !== location.origin || /\.pdf$|\/pdf$/.test(a.pathname)) return;
+      if (a.pathname === location.pathname && a.search === location.search) return;
+      show();
+    });
+    document.addEventListener('submit', function (e) {
+      setTimeout(function () { if (!e.defaultPrevented) show(); }, 0);
+    });
+  })();
+</script>
