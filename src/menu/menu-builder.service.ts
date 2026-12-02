@@ -12,6 +12,12 @@ function getDefaultBackground(): Buffer | undefined {
   return defaultBg;
 }
 
+const CUSTOM_FONTS = ['Comfortaa-SemiBold', 'Montserrat-Regular', 'Montserrat-Bold', 'Montserrat-Italic'];
+function registerFonts(doc: PDFKit.PDFDocument) {
+  for (const n of CUSTOM_FONTS) doc.registerFont(n, join(__dirname, '..', 'assets', 'fonts', `${n}.ttf`));
+  return doc;
+}
+
 export const BUILDER_LIMITS = {
   cocktails: { min: 5, max: 10 },
   shooters: { min: 3, max: 5 },
@@ -34,6 +40,8 @@ export interface BuilderInput {
 export const FONT_FAMILIES: Record<string, { label: string; regular: string; bold: string; italic: string }> = {
   helvetica: { label: 'Helvetica (sans-serif)', regular: 'Helvetica', bold: 'Helvetica-Bold', italic: 'Helvetica-Oblique' },
   times: { label: 'Times (serif)', regular: 'Times-Roman', bold: 'Times-Bold', italic: 'Times-Italic' },
+  comfortaa: { label: 'Comfortaa SemiBold', regular: 'Comfortaa-SemiBold', bold: 'Comfortaa-SemiBold', italic: 'Comfortaa-SemiBold' },
+  montserrat: { label: 'Montserrat', regular: 'Montserrat-Regular', bold: 'Montserrat-Bold', italic: 'Montserrat-Italic' },
   courier: { label: 'Courier (monospace)', regular: 'Courier', bold: 'Courier-Bold', italic: 'Courier-Oblique' },
 };
 
@@ -42,8 +50,8 @@ export const BUILDER_DEFAULTS = {
   subtitle: 'Cocktail Menu',
   fontFamily: 'helvetica',
   accentColor: '#c9a45c',
-  textColor: '#f3e9d2',
-  overlayOpacity: 0.62,
+  textColor: '#333333',
+  overlayOpacity: 0.2,
 };
 
 interface Style {
@@ -191,7 +199,7 @@ export class MenuBuilderService {
 
   /** Rejects an unreadable background before it is persisted. */
   private drawCheck(image: Buffer) {
-    const doc = new PDFDocument({ size: 'A4', margin: 0 });
+    const doc = registerFonts(new PDFDocument({ size: 'A4', margin: 0 }));
     doc.on('data', () => undefined);
     try {
       doc.image(image, 0, 0, { cover: [W, H] });
@@ -215,7 +223,7 @@ export class MenuBuilderService {
 
   private render(input: BuilderInput, cocktails: MenuLine[], shooters: MenuLine[]): Promise<Buffer> {
     const st = this.resolveStyle(input);
-    const doc = new PDFDocument({ size: 'A4', margin: 0, info: { Title: input.title || 'Menu' } });
+    const doc = registerFonts(new PDFDocument({ size: 'A4', margin: 0, info: { Title: input.title || 'Menu' } }));
     const chunks: Buffer[] = [];
 
     return new Promise<Buffer>((resolve, reject) => {

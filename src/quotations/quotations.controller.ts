@@ -21,6 +21,7 @@ function parseBody(body: Record<string, any>): QuotationInput {
     pax: Number(body.pax || 0),
     pricePerPax: body.pricePerPax === '' || body.pricePerPax === undefined ? DEFAULT_PRICE_PER_PAX : Number(body.pricePerPax),
     notes: String(body.notes ?? ''),
+    discount: Number(body.discount || 0),
     items: d.map((description, i) => ({ description, quantity: Number(q[i] || 0), unitPrice: Number(p[i] || 0) })),
   };
 }
@@ -50,7 +51,7 @@ export class QuotationsController {
       isMain: kind === 'MAIN',
       action: `/events/${eventId}/quotations`,
       cancelHref: `/events/${eventId}`,
-      q: { distanceKm: '', pax: event.pax, pricePerPax: DEFAULT_PRICE_PER_PAX, notes: '' },
+      q: { distanceKm: '', pax: event.pax, pricePerPax: DEFAULT_PRICE_PER_PAX, discount: '', notes: '' },
       items: [],
       rates: this.rates(),
       hasMain: kind === 'MAIN' ? await this.quotes.hasMain(eventId) > 0 : false,
@@ -95,7 +96,7 @@ export class QuotationsController {
       locked: !!q.invoiceId,
       action: `/quotations/${id}`,
       cancelHref: `/quotations/${id}`,
-      q: { distanceKm: Number(q.distanceKm), pax: q.pax, pricePerPax: Number(q.pricePerPax), notes: q.notes ?? '' },
+      q: { distanceKm: Number(q.distanceKm), pax: q.pax, pricePerPax: Number(q.pricePerPax), discount: Number(q.discount) || '', notes: q.notes ?? '' },
       items: q.items.map((i) => ({ description: i.description, quantity: Number(i.quantity), unitPrice: Number(i.unitPrice) })),
       rates: this.rates(),
     };

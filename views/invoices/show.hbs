@@ -47,6 +47,7 @@
       </tbody>
     </table>
 
+    {{#if invoice.hasDiscount}}<div class="invoice-total"><span>Discount</span><span>− ₱ {{formatMoney invoice.discount}}</span></div>{{/if}}
     <div class="invoice-total"><span>Total</span><span>₱ {{formatMoney invoice.total}}</span></div>
 
     {{#if invoice.notes}}

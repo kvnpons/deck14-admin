@@ -95,6 +95,12 @@ export class InvoicePdfService {
         header();
       }
       doc.y += 6;
+      if (Number(inv.discount) > 0) {
+        doc.font('Helvetica').fontSize(10).fillColor('#111');
+        doc.text('DISCOUNT', M + 270, doc.y, { width: 80, lineBreak: false });
+        doc.text('- ' + money(inv.discount), M + 330, doc.y, { width: W - 330, align: 'right', lineBreak: false });
+        doc.y += 20;
+      }
       const ty = doc.y;
       doc.moveTo(M + 270, ty).lineTo(M + W, ty).strokeColor('#111').lineWidth(1).stroke();
       doc.font('Helvetica-Bold').fontSize(12).fillColor('#111');

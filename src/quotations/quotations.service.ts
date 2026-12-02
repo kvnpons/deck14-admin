@@ -7,7 +7,7 @@ export const ORIGIN = 'Tunasan, Muntinlupa';
 export const TRANSPORT_RATE = 2000; // pesos per block
 export const TRANSPORT_BLOCK_KM = 30;
 export const BASE_FEE = 5000;
-export const DEFAULT_PRICE_PER_PAX = 80;
+export const DEFAULT_PRICE_PER_PAX = 110;
 
 export const formatQuoteNumber = (serial: number) => `QUO-${String(serial).padStart(6, '0')}`;
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -20,6 +20,7 @@ export interface QuotationInput {
   pax?: number;
   pricePerPax?: number;
   notes?: string;
+  discount?: number;
   items: { description: string; quantity: number; unitPrice: number }[];
 }
 
@@ -49,7 +50,7 @@ export class QuotationsService {
       },
     });
     if (!q) throw new NotFoundException('Quotation not found');
-    return { ...q, number: formatQuoteNumber(q.serial) };
+    return { ...q, number: formatQuoteNumber(q.serial), hasDiscount: Number(q.discount) > 0 };
   }
 
   async listForEvent(eventId: string) {
@@ -80,10 +81,13 @@ export class QuotationsService {
         return { position: i, description, quantity: it.quantity, unitPrice: it.unitPrice, amount: round2(it.quantity * it.unitPrice) };
       });
     const addons = round2(items.reduce((s, it) => s + it.amount, 0));
+    const discount = round2(Number(input.discount ?? 0));
+    if (!Number.isFinite(discount) || discount < 0) throw new BadRequestException('Discount is invalid');
 
     if (kind === 'ADDITIONAL') {
       if (!items.length) throw new BadRequestException('Add at least one add-on');
-      return { items, total: addons, distanceKm: 0, pax: 0, pricePerPax: 0, baseFee: 0, transportFee: 0, paxAmount: 0 };
+      if (discount > addons) throw new BadRequestException('Discount cannot exceed the total');
+      return { items, discount, total: round2(addons - discount), distanceKm: 0, pax: 0, pricePerPax: 0, baseFee: 0, transportFee: 0, paxAmount: 0 };
     }
 
     const distanceKm = Number(input.distanceKm ?? 0);
@@ -95,8 +99,10 @@ export class QuotationsService {
 
     const transportFee = transportFeeFor(distanceKm);
     const paxAmount = round2(pax * pricePerPax);
-    const total = round2(BASE_FEE + transportFee + paxAmount + addons);
-    return { items, total, distanceKm, pax, pricePerPax, baseFee: BASE_FEE, transportFee, paxAmount };
+    const subtotal = round2(BASE_FEE + transportFee + paxAmount + addons);
+    if (discount > subtotal) throw new BadRequestException('Discount cannot exceed the total');
+    const total = round2(subtotal - discount);
+    return { items, discount, total, distanceKm, pax, pricePerPax, baseFee: BASE_FEE, transportFee, paxAmount };
   }
 
   async create(eventId: string, kind: QuotationKind, input: QuotationInput) {
@@ -158,6 +164,7 @@ export class QuotationsService {
       customerAddress: ev.venue ?? undefined,
       notes: `${q.kind === 'MAIN' ? 'Quotation' : 'Additional quotation'} ${q.number} · ${ev.clientName} · ${ev.eventDate.toISOString().slice(0, 10)}`,
       quotationId: id,
+      discount: Number(q.discount),
       items: this.invoiceLines(q),
     });
   }

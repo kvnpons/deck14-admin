@@ -8,6 +8,8 @@ export interface InvoiceInput {
   customerAddress?: string;
   issueDate?: string;
   notes?: string;
+  /** Amount deducted from the line-item subtotal. */
+  discount?: number;
   /** When set, the invoice is linked to this quotation atomically (fails if it was already converted). */
   quotationId?: string;
   items: { description: string; quantity: number; unitPrice: number }[];
@@ -31,7 +33,7 @@ export class InvoicesService {
       include: { items: { orderBy: { position: 'asc' } }, client: true },
     });
     if (!inv) throw new NotFoundException('Invoice not found');
-    return { ...inv, number: formatSerial(inv.serial) };
+    return { ...inv, number: formatSerial(inv.serial), hasDiscount: Number(inv.discount) > 0 };
   }
 
   clientOptions() {
@@ -62,7 +64,11 @@ export class InvoicesService {
         amount: round2(it.quantity * it.unitPrice),
       };
     });
-    const total = round2(items.reduce((s, it) => s + it.amount, 0));
+    const subtotal = round2(items.reduce((s, it) => s + it.amount, 0));
+    const discount = round2(Number(input.discount ?? 0));
+    if (!Number.isFinite(discount) || discount < 0 || discount > subtotal)
+      throw new BadRequestException('Discount is invalid');
+    const total = round2(subtotal - discount);
 
     const issueDate = input.issueDate ? new Date(input.issueDate) : new Date();
     if (isNaN(issueDate.getTime())) throw new BadRequestException('Invalid date');
@@ -79,6 +85,7 @@ export class InvoicesService {
       customerAddress: input.customerAddress?.trim() || null,
       notes: input.notes?.trim() || null,
       issueDate,
+      discount,
       total,
       items,
     };
@@ -105,8 +112,9 @@ export class InvoicesService {
 
   /** Replaces the invoice's fields and line items; the serial never changes. */
   async update(id: string, input: InvoiceInput) {
-    await this.findOrThrow(id);
-    const { items, ...rest } = await this.prepare(input);
+    const existing = await this.findOrThrow(id);
+    // The invoice form has no discount field; keep any discount carried over from a quotation.
+    const { items, ...rest } = await this.prepare({ ...input, discount: input.discount ?? Number(existing.discount) });
     return this.prisma.$transaction(async (tx) => {
       await tx.invoiceItem.deleteMany({ where: { invoiceId: id } });
       return tx.invoice.update({ where: { id }, data: { ...rest, items: { create: items } } });

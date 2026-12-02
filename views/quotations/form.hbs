@@ -44,6 +44,11 @@
     </table>
     <div><button type="button" class="btn btn-secondary" id="add-row">+ Add line</button></div>
 
+    <label>
+      <span>Discount (₱, optional — deducted from the total)</span>
+      <input type="number" name="discount" id="discount" min="0" step="0.01" value="{{q.discount}}" />
+    </label>
+
     <div class="invoice-total"><span>Total</span><span>₱ <span id="grand-total">0.00</span></span></div>
 
     <label>
@@ -96,7 +101,7 @@
         set('base-amt', BASE); set('transport-amt', transport); set('pax-amt', pax);
         total += BASE + transport + pax;
       }
-      set('grand-total', r2(total));
+      set('grand-total', Math.max(0, r2(total - num('discount'))));
     }
     function addRow(it) {
       var node = tpl.content.cloneNode(true);
