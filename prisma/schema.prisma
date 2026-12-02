@@ -18,7 +18,14 @@ enum TransactionType {
   INCOME
   EXPENSE
   LOAN
+  // Legacy: pre-assignment petty cash keyed by employee name. Not offered in the UI.
   PETTY_CASH
+  // Central fund -> a user's petty cash fund.
+  PETTY_CASH_ASSIGN
+  // Spent by a user out of their petty cash fund.
+  PETTY_CASH_EXPENSE
+  // Central fund paid out to a user (not a petty cash fund).
+  WITHDRAWAL
 }
 
 enum QuotationKind {
@@ -90,6 +97,11 @@ model Transaction {
   eventId String?
   event   Event?  @relation(fields: [eventId], references: [id], onDelete: Restrict)
 
+  // Set for PETTY_CASH_ASSIGN / PETTY_CASH_EXPENSE / WITHDRAWAL: the user concerned.
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
   @@index([type])
   @@index([eventId])
   @@index([occurredAt])
@@ -206,4 +218,13 @@ model BookingLink {
   usedAt    DateTime?
   eventId   String?   @unique
   event     Event?    @relation(fields: [eventId], references: [id], onDelete: SetNull)
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  transactions Transaction[]
 }

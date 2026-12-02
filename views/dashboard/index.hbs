@@ -15,9 +15,19 @@
 
   <section class="cards">
     <div class="card stat">
-      <div class="stat-label">Main Fund</div>
-      <div class="stat-value">₱ {{formatMoney funds.mainFund}}</div>
-      <small class="muted">income − expense − loans − petty cash</small>
+      <div class="stat-label">Central Fund</div>
+      <div class="stat-value {{#if (isNegative balances.centralFund)}}negative{{/if}}">₱ {{formatMoney balances.centralFund}}</div>
+      <small class="muted">unassigned · income − expense − loans − assigned petty cash − withdrawals (all time)</small>
+    </div>
+    <div class="card stat">
+      <div class="stat-label">Petty Cash Funds</div>
+      <div class="stat-value">₱ {{formatMoney balances.pettyCashTotal}}</div>
+      <small class="muted">assigned to users, not yet spent (all time)</small>
+    </div>
+    <div class="card stat">
+      <div class="stat-label">Withdrawn</div>
+      <div class="stat-value">₱ {{formatMoney balances.withdrawnTotal}}</div>
+      <small class="muted">central fund paid out to users (all time)</small>
     </div>
     <div class="card stat">
       <div class="stat-label">Income</div>
@@ -32,9 +42,49 @@
       <div class="stat-value">₱ {{formatMoney funds.loans}}</div>
     </div>
     <div class="card stat">
-      <div class="stat-label">Petty Cash Out</div>
-      <div class="stat-value">₱ {{formatMoney funds.pettyCash}}</div>
+      <div class="stat-label">Petty Cash Assigned</div>
+      <div class="stat-value">₱ {{formatMoney funds.pettyAssigned}}</div>
     </div>
+    <div class="card stat">
+      <div class="stat-label">Petty Cash Spent</div>
+      <div class="stat-value">₱ {{formatMoney funds.pettySpent}}</div>
+    </div>
+    <div class="card stat">
+      <div class="stat-label">Withdrawn (period)</div>
+      <div class="stat-value">₱ {{formatMoney funds.withdrawn}}</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Funds per user</h2>
+      <span>
+        <a class="btn btn-link" href="/liquidation/new?type=PETTY_CASH_ASSIGN">Assign petty cash</a>
+        <a class="btn btn-link" href="/liquidation/new?type=WITHDRAWAL">Withdraw fund</a>
+      </span>
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th class="num">Assigned</th>
+          <th class="num">Spent</th>
+          <th class="num">Petty cash balance</th>
+          <th class="num">Withdrawn</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each balances.users}}
+          <tr>
+            <td>{{this.username}}</td>
+            <td class="num">{{formatMoney this.assigned}}</td>
+            <td class="num">{{formatMoney this.spent}}</td>
+            <td class="num {{#if (isNegative this.balance)}}negative{{/if}}"><strong>{{formatMoney this.balance}}</strong></td>
+            <td class="num">{{formatMoney this.withdrawn}}</td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
   </section>
 
   <section class="card">

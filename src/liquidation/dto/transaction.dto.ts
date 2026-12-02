@@ -1,7 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import {
   IsDateString,
-  IsEnum,
+  IsIn,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -11,8 +11,24 @@ import {
 } from 'class-validator';
 import { TransactionType } from '@prisma/client';
 
+const USER_TYPES = [
+  TransactionType.PETTY_CASH_ASSIGN,
+  TransactionType.PETTY_CASH_EXPENSE,
+  TransactionType.WITHDRAWAL,
+] as string[];
+
+/** Types that can be recorded from the UI (legacy PETTY_CASH is read-only history). */
+export const RECORDABLE_TYPES = [
+  TransactionType.INCOME,
+  TransactionType.EXPENSE,
+  TransactionType.LOAN,
+  TransactionType.PETTY_CASH_ASSIGN,
+  TransactionType.PETTY_CASH_EXPENSE,
+  TransactionType.WITHDRAWAL,
+];
+
 export class CreateTransactionDto {
-  @IsEnum(TransactionType)
+  @IsIn(RECORDABLE_TYPES)
   type!: TransactionType;
 
   @Type(() => Number)
@@ -35,9 +51,15 @@ export class CreateTransactionDto {
   @IsNotEmpty({ message: 'Income/expense must be tied to an event' })
   eventId?: string;
 
-  // Required for LOAN/PETTY_CASH
-  @ValidateIf((o) => o.type === TransactionType.LOAN || o.type === TransactionType.PETTY_CASH)
+  // Required for LOAN
+  @ValidateIf((o) => o.type === TransactionType.LOAN)
   @IsString()
-  @IsNotEmpty({ message: 'Loan/petty cash must name an employee' })
+  @IsNotEmpty({ message: 'Loan must name an employee' })
   employeeName?: string;
+
+  // Required for petty cash assignment / expense and withdrawals
+  @ValidateIf((o) => USER_TYPES.includes(o.type))
+  @IsString()
+  @IsNotEmpty({ message: 'Select a user' })
+  userId?: string;
 }

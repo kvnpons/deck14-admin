@@ -1,13 +1,32 @@
 import { Injectable } from '@nestjs/common';
-import { BookingStatus, TransactionType } from '@prisma/client';
+import { BookingStatus, Prisma, TransactionType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface FundSummary {
+  // Within the selected date range
   income: number;
   expense: number;
   loans: number;
-  pettyCash: number;
-  mainFund: number; // income - expense - outstanding loans - petty cash
+  pettyAssigned: number;
+  pettySpent: number;
+  withdrawn: number;
+}
+
+export interface UserPettyCash {
+  userId: string;
+  username: string;
+  assigned: number;
+  spent: number;
+  balance: number; // assigned - spent
+  withdrawn: number; // central fund paid out to this user
+}
+
+export interface FundBalances {
+  // Current (all-time) balances, independent of the date range
+  centralFund: number; // income - expense - loans - assigned petty cash - withdrawals
+  withdrawnTotal: number;
+  pettyCashTotal: number; // sum of user petty cash balances
+  users: UserPettyCash[];
 }
 
 export interface DateRange {
@@ -37,31 +56,75 @@ export class DashboardService {
     });
   }
 
-  async getFundSummary(range: DateRange): Promise<FundSummary> {
+  private async sumByType(where: Prisma.TransactionWhereInput): Promise<Record<TransactionType, number>> {
     const grouped = await this.prisma.transaction.groupBy({
       by: ['type'],
-      where: { occurredAt: { gte: range.from, lte: range.to } },
+      where,
       _sum: { amount: true },
     });
+    const totals = Object.fromEntries(
+      Object.values(TransactionType).map((t) => [t, 0]),
+    ) as Record<TransactionType, number>;
+    for (const row of grouped) totals[row.type] = Number(row._sum.amount ?? 0);
+    return totals;
+  }
 
-    const totals: Record<TransactionType, number> = {
-      INCOME: 0,
-      EXPENSE: 0,
-      LOAN: 0,
-      PETTY_CASH: 0,
+  async getFundSummary(range: DateRange): Promise<FundSummary> {
+    const t = await this.sumByType({ occurredAt: { gte: range.from, lte: range.to } });
+    return {
+      income: t.INCOME,
+      expense: t.EXPENSE,
+      loans: t.LOAN,
+      pettyAssigned: t.PETTY_CASH_ASSIGN,
+      pettySpent: t.PETTY_CASH_EXPENSE,
+      withdrawn: t.WITHDRAWAL,
     };
-    for (const row of grouped) {
-      totals[row.type] = Number(row._sum.amount ?? 0);
+  }
+
+  /** Central fund = money not assigned to anyone; petty cash fund = money assigned to a user. */
+  async getFundBalances(): Promise<FundBalances> {
+    const [t, perUser, users] = await Promise.all([
+      this.sumByType({}),
+      this.prisma.transaction.groupBy({
+        by: ['userId', 'type'],
+        where: {
+          userId: { not: null },
+          type: {
+            in: [
+              TransactionType.PETTY_CASH_ASSIGN,
+              TransactionType.PETTY_CASH_EXPENSE,
+              TransactionType.WITHDRAWAL,
+            ],
+          },
+        },
+        _sum: { amount: true },
+      }),
+      this.prisma.user.findMany({ orderBy: { username: 'asc' }, select: { id: true, username: true } }),
+    ]);
+
+    const byUser = new Map<string, { assigned: number; spent: number; withdrawn: number }>();
+    for (const r of perUser) {
+      const e = byUser.get(r.userId!) || { assigned: 0, spent: 0, withdrawn: 0 };
+      const v = Number(r._sum.amount ?? 0);
+      if (r.type === TransactionType.PETTY_CASH_ASSIGN) e.assigned = v;
+      else if (r.type === TransactionType.PETTY_CASH_EXPENSE) e.spent = v;
+      else e.withdrawn = v;
+      byUser.set(r.userId!, e);
     }
 
-    const mainFund = totals.INCOME - totals.EXPENSE - totals.LOAN - totals.PETTY_CASH;
+    const round = (n: number) => Math.round(n * 100) / 100;
+    const rows = users.map((u) => {
+      const { assigned, spent, withdrawn } = byUser.get(u.id) || { assigned: 0, spent: 0, withdrawn: 0 };
+      return { userId: u.id, username: u.username, assigned, spent, balance: round(assigned - spent), withdrawn };
+    });
 
+    // Legacy PETTY_CASH rows (unmatched to a user) still left the central fund.
+    const centralFund = round(t.INCOME - t.EXPENSE - t.LOAN - t.PETTY_CASH - t.PETTY_CASH_ASSIGN - t.WITHDRAWAL);
     return {
-      income: totals.INCOME,
-      expense: totals.EXPENSE,
-      loans: totals.LOAN,
-      pettyCash: totals.PETTY_CASH,
-      mainFund,
+      centralFund,
+      withdrawnTotal: round(rows.reduce((a, r) => a + r.withdrawn, 0)),
+      pettyCashTotal: round(rows.reduce((a, r) => a + r.balance, 0)),
+      users: rows,
     };
   }
 

@@ -18,7 +18,7 @@ export class AuthController {
   @Public()
   @Post('login')
   async login(@Body() dto: LoginDto, @Req() req: Request, @Res() res: Response) {
-    const token = this.auth.signIn(dto.username, dto.password);
+    const token = await this.auth.signIn(dto.username, dto.password);
     if (!token) {
       (req as any).flash('error', 'Invalid username or password.');
       return res.redirect('/auth/login');

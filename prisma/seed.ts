@@ -1,8 +1,25 @@
 import { PrismaClient, MenuCategory } from '@prisma/client';
 
+import { hashPassword } from '../src/common/password';
+
 const prisma = new PrismaClient();
 
+const DEFAULT_PASSWORD = 'Deck14MobileBar2021';
+const SEED_USERS = ['kevin', 'pauljohn'];
+
+// Creates missing users only; never overwrites an existing user's password.
+async function seedUsers() {
+  for (const username of SEED_USERS) {
+    const existing = await prisma.user.findUnique({ where: { username } });
+    if (existing) continue;
+    await prisma.user.create({ data: { username, passwordHash: await hashPassword(DEFAULT_PASSWORD) } });
+    console.log(`Created user "${username}".`);
+  }
+}
+
 async function main() {
+  await seedUsers();
+
   const count = await prisma.menuItem.count();
   if (count > 0) {
     console.log(`Skipping seed — ${count} menu items already exist.`);

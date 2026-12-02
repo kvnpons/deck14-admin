@@ -45,9 +45,10 @@ export class DashboardController {
   @Render('dashboard/index')
   async index(@Query('from') fromQ?: string, @Query('to') toQ?: string) {
     const { range, from, to, clamped } = resolveRange(fromQ, toQ);
-    const [pending, funds, eventsPnL] = await Promise.all([
+    const [pending, funds, balances, eventsPnL] = await Promise.all([
       this.dashboard.getTopPendingBookings(10),
       this.dashboard.getFundSummary(range),
+      this.dashboard.getFundBalances(),
       this.dashboard.getEventsPnL(range),
     ]);
     const chrono = [...eventsPnL.rows].reverse();
@@ -72,6 +73,7 @@ export class DashboardController {
       chartData: JSON.stringify(chartData).replace(/</g, '\\u003c'),
       pending,
       funds,
+      balances,
       eventsPnL: eventsPnL.rows,
       eventsTotals: eventsPnL.totals,
     };

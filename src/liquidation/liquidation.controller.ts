@@ -12,7 +12,7 @@ import {
 import { Request, Response } from 'express';
 import { TransactionType } from '@prisma/client';
 import { LiquidationService } from './liquidation.service';
-import { CreateTransactionDto } from './dto/transaction.dto';
+import { CreateTransactionDto, RECORDABLE_TYPES } from './dto/transaction.dto';
 
 @Controller('liquidation')
 export class LiquidationController {
@@ -40,11 +40,15 @@ export class LiquidationController {
   @Get('new')
   @Render('liquidation/new')
   async newPage(@Query('type') type?: TransactionType, @Query('eventId') eventId?: string) {
-    const events = await this.liquidation.listEventsForSelect();
+    const [events, users] = await Promise.all([
+      this.liquidation.listEventsForSelect(),
+      this.liquidation.listUsersForSelect(),
+    ]);
     return {
       title: 'Record transaction',
       events,
-      transactionTypes: Object.values(TransactionType),
+      transactionTypes: RECORDABLE_TYPES,
+      users,
       selectedType: type || TransactionType.INCOME,
       selectedEventId: eventId || '',
     };

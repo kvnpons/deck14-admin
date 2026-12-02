@@ -107,7 +107,10 @@ form.card input { width: auto; }
 .pill-INCOME { background: #edf7ed; color: #1e4620; }
 .pill-EXPENSE { background: #fdeded; color: #5f2120; }
 .pill-LOAN { background: #f3e5f5; color: #4a148c; }
-.pill-PETTY_CASH { background: #fff4e5; color: #663c00; }
+.pill-PETTY_CASH,
+.pill-PETTY_CASH_ASSIGN { background: #fff4e5; color: #663c00; }
+.pill-WITHDRAWAL { background: #e0f2f1; color: #004d40; }
+.pill-PETTY_CASH_EXPENSE { background: #fdeded; color: #5f2120; }
 
 /* ---------- Alert ---------- */
 .flash { padding: 6px 16px; min-height: 48px; display: flex; align-items: center; border-radius: 4px; margin-bottom: 1rem; }

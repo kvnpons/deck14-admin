@@ -10,7 +10,7 @@
   <section class="card">
     <div class="card-head">
       <h2>Employee ledger</h2>
-      <span class="muted">Loans &amp; petty cash by person</span>
+      <span class="muted">Outstanding loans by person. Petty cash funds are on the <a href="/">dashboard</a>.</span>
     </div>
     {{#if ledger.length}}
     <table class="data-table">
@@ -18,23 +18,19 @@
         <tr>
           <th>Employee</th>
           <th class="num">Loans</th>
-          <th class="num">Petty cash</th>
-          <th class="num">Total outstanding</th>
         </tr>
       </thead>
       <tbody>
         {{#each ledger}}
           <tr>
             <td>{{this.employeeName}}</td>
-            <td class="num">{{formatMoney this.loans}}</td>
-            <td class="num">{{formatMoney this.pettyCash}}</td>
-            <td class="num"><strong>{{formatMoney this.total}}</strong></td>
+            <td class="num"><strong>{{formatMoney this.loans}}</strong></td>
           </tr>
         {{/each}}
       </tbody>
     </table>
     {{else}}
-      <p class="muted">No loans or petty cash recorded.</p>
+      <p class="muted">No loans recorded.</p>
     {{/if}}
   </section>
 
@@ -82,6 +78,8 @@
             <td>
               {{#if this.event}}
                 <a href="/events/{{this.event.id}}">{{this.event.clientName}}</a>
+              {{else if this.user}}
+                {{this.user.username}}
               {{else if this.employeeName}}
                 {{this.employeeName}}
               {{else}}

@@ -6,8 +6,6 @@ import { CreateTransactionDto } from './dto/transaction.dto';
 export interface EmployeeLedger {
   employeeName: string;
   loans: number;
-  pettyCash: number;
-  total: number;
 }
 
 @Injectable()
@@ -21,7 +19,7 @@ export class LiquidationService {
         ...(filter.eventId && { eventId: filter.eventId }),
       },
       orderBy: { occurredAt: 'desc' },
-      include: { event: true },
+      include: { event: true, user: { select: { username: true } } },
     });
   }
 
@@ -32,15 +30,30 @@ export class LiquidationService {
     });
   }
 
+  listUsersForSelect() {
+    return this.prisma.user.findMany({
+      orderBy: { username: 'asc' },
+      select: { id: true, username: true },
+    });
+  }
+
   async create(dto: CreateTransactionDto) {
     const eventOnly =
       dto.type === TransactionType.INCOME || dto.type === TransactionType.EXPENSE;
-    const employeeOnly =
-      dto.type === TransactionType.LOAN || dto.type === TransactionType.PETTY_CASH;
+    const loan = dto.type === TransactionType.LOAN;
+    const userBound =
+      dto.type === TransactionType.PETTY_CASH_ASSIGN ||
+      dto.type === TransactionType.PETTY_CASH_EXPENSE ||
+      dto.type === TransactionType.WITHDRAWAL;
 
     if (eventOnly) {
       const event = await this.prisma.event.findUnique({ where: { id: dto.eventId } });
       if (!event) throw new BadRequestException('Selected event does not exist');
+    }
+
+    if (userBound) {
+      const user = await this.prisma.user.findUnique({ where: { id: dto.userId } });
+      if (!user) throw new BadRequestException('Selected user does not exist');
     }
 
     return this.prisma.transaction.create({
@@ -50,7 +63,8 @@ export class LiquidationService {
         description: dto.description,
         occurredAt: dto.occurredAt ? new Date(dto.occurredAt) : new Date(),
         eventId: eventOnly ? dto.eventId : null,
-        employeeName: employeeOnly ? dto.employeeName : null,
+        employeeName: loan ? dto.employeeName : null,
+        userId: userBound ? dto.userId : null,
       },
     });
   }
@@ -59,26 +73,15 @@ export class LiquidationService {
     return this.prisma.transaction.delete({ where: { id } });
   }
 
+  /** Outstanding loans per employee. Petty cash is tracked per user on the dashboard. */
   async employeeLedger(): Promise<EmployeeLedger[]> {
     const rows = await this.prisma.transaction.groupBy({
-      by: ['employeeName', 'type'],
-      where: {
-        type: { in: [TransactionType.LOAN, TransactionType.PETTY_CASH] },
-        employeeName: { not: null },
-      },
+      by: ['employeeName'],
+      where: { type: TransactionType.LOAN, employeeName: { not: null } },
       _sum: { amount: true },
     });
-
-    const map = new Map<string, EmployeeLedger>();
-    for (const row of rows) {
-      const name = row.employeeName!;
-      const entry = map.get(name) || { employeeName: name, loans: 0, pettyCash: 0, total: 0 };
-      const amount = Number(row._sum.amount ?? 0);
-      if (row.type === TransactionType.LOAN) entry.loans = amount;
-      if (row.type === TransactionType.PETTY_CASH) entry.pettyCash = amount;
-      entry.total = entry.loans + entry.pettyCash;
-      map.set(name, entry);
-    }
-    return Array.from(map.values()).sort((a, b) => b.total - a.total);
+    return rows
+      .map((r) => ({ employeeName: r.employeeName!, loans: Number(r._sum.amount ?? 0) }))
+      .sort((a, b) => b.loans - a.loans);
   }
 }

@@ -26,13 +26,22 @@ services:
       NODE_ENV: production
       PORT: 3000
       DATABASE_URL: postgresql://postgres:postgres@db:5432/d14?schema=public
-      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me-now}
       JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-please-change}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
       SESSION_SECRET: ${SESSION_SECRET:-dev-session-secret-please-change}
     ports:
       - "3000:3000"
+
+  pgweb:
+    image: sosedoff/pgweb:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGWEB_DATABASE_URL: postgresql://postgres:postgres@db:5432/d14?sslmode=disable
+    ports:
+      - "${PGWEB_PORT:-8081}:8081"
 
 volumes:
   db_data:

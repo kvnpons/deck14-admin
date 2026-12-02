@@ -14,7 +14,7 @@ export class JwtAuthMiddleware implements NestMiddleware {
         const payload = this.jwt.verify(token, {
           secret: this.config.get<string>('JWT_SECRET'),
         });
-        (req as any).user = { username: payload.username, role: payload.role };
+        (req as any).user = { id: payload.sub, username: payload.username };
       } catch {
         // bad/expired token — leave req.user undefined
       }

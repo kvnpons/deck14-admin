@@ -39,9 +39,19 @@
       </select>
     </label>
 
-    <label data-show-when="LOAN,PETTY_CASH">
+    <label data-show-when="LOAN">
       <span>Employee name</span>
       <input type="text" name="employeeName" />
+    </label>
+
+    <label data-show-when="PETTY_CASH_ASSIGN,PETTY_CASH_EXPENSE,WITHDRAWAL">
+      <span>User</span>
+      <select name="userId">
+        <option value="">— select user —</option>
+        {{#each users}}
+          <option value="{{this.id}}">{{this.username}}</option>
+        {{/each}}
+      </select>
     </label>
 
     <div class="form-actions">
