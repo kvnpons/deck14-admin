@@ -47,7 +47,7 @@
         {{#if isMain}}
           <tr><td>Service base fee</td><td class="num">1</td><td class="num">₱ {{formatMoney quotation.baseFee}}</td><td class="num">₱ {{formatMoney quotation.baseFee}}</td></tr>
           <tr><td>Transportation fee <span class="muted small">({{quotation.distanceKm}} km from {{rates.origin}})</span></td><td class="num">1</td><td class="num">₱ {{formatMoney quotation.transportFee}}</td><td class="num">₱ {{formatMoney quotation.transportFee}}</td></tr>
-          <tr><td>Per-pax charge</td><td class="num">{{quotation.pax}}</td><td class="num">₱ {{formatMoney quotation.pricePerPax}}</td><td class="num">₱ {{formatMoney quotation.paxAmount}}</td></tr>
+          <tr><td>Miscellaneous <span class="muted small">(Ingredients, manpower, sanitary materials, etc.)</span></td><td class="num">1</td><td class="num">₱ {{formatMoney quotation.paxAmount}}</td><td class="num">₱ {{formatMoney quotation.paxAmount}}</td></tr>
         {{/if}}
         {{#each quotation.items}}
           <tr><td style="white-space:pre-line">{{this.description}}</td><td class="num">{{this.quantity}}</td><td class="num">₱ {{formatMoney this.unitPrice}}</td><td class="num">₱ {{formatMoney this.amount}}</td></tr>

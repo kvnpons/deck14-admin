@@ -1,0 +1,17 @@
+{{> head}}
+{{> nav}}
+<main class="container">
+  <h1>Calling cards</h1>
+  <p class="muted">Scanning a QR code opens that person's virtual calling card.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:24px">
+    {{#each cards}}
+      <div class="form-card" style="text-align:center">
+        <div style="width:220px;margin:0 auto">{{{this.qr}}}</div>
+        <h2>{{this.name}}</h2>
+        <p class="muted">{{this.position}} · {{this.phone}}</p>
+        <p><a href="{{this.url}}" target="_blank">Open card</a> · <a href="/card/{{this.slug}}/qr.svg" download="{{this.slug}}-qr.svg">Download QR</a></p>
+      </div>
+    {{/each}}
+  </div>
+</main>
+{{> footer}}

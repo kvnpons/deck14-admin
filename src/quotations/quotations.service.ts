@@ -7,6 +7,7 @@ export const ORIGIN = 'Tunasan, Muntinlupa';
 export const TRANSPORT_RATE = 2000; // pesos per block
 export const TRANSPORT_BLOCK_KM = 30;
 export const BASE_FEE = 5000;
+export const MISC_LABEL = 'Miscellaneous (Ingredients, manpower, sanitary materials, etc.)';
 export const DEFAULT_PRICE_PER_PAX = 110;
 
 export const formatQuoteNumber = (serial: number) => `QUO-${String(serial).padStart(6, '0')}`;
@@ -139,8 +140,8 @@ export class QuotationsService {
     const lines: { description: string; quantity: number; unitPrice: number }[] = [];
     if (q.kind === 'MAIN') {
       if (Number(q.baseFee) > 0) lines.push({ description: 'Service base fee', quantity: 1, unitPrice: Number(q.baseFee) });
-      if (q.pax > 0 && Number(q.pricePerPax) > 0)
-        lines.push({ description: 'Per-pax charge', quantity: q.pax, unitPrice: Number(q.pricePerPax) });
+      if (Number(q.paxAmount) > 0)
+        lines.push({ description: MISC_LABEL, quantity: 1, unitPrice: Number(q.paxAmount) });
       if (Number(q.transportFee) > 0)
         lines.push({
           description: `Transportation fee (${Number(q.distanceKm)} km from ${ORIGIN})`,

@@ -12,6 +12,7 @@ import { LiquidationModule } from './liquidation/liquidation.module';
 import { MenuModule } from './menu/menu.module';
 import { InvoicesModule } from './invoices/invoices.module';
 import { QuotationsModule } from './quotations/quotations.module';
+import { CardsModule } from './cards/cards.module';
 import { HealthController } from './health.controller';
 
 import { JwtAuthMiddleware } from './common/middleware/jwt-auth.middleware';
@@ -38,6 +39,7 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
     MenuModule,
     InvoicesModule,
     QuotationsModule,
+    CardsModule,
   ],
   controllers: [HealthController],
   providers: [

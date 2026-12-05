@@ -1,0 +1,54 @@
+{{> head}}
+<style>
+  .bc-shell {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.5rem 1rem;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(211,47,47,.28), transparent 55%),
+      #0b0b0b;
+  }
+  .bc { width: 100%; max-width: 380px; text-align: center; color: #fff; }
+  .bc-logo {
+    width: 120px; height: 120px; border-radius: 50%; background: #fff; padding: 6px;
+    margin: 0 auto -60px; position: relative; z-index: 1;
+    box-shadow: 0 0 0 4px #0b0b0b, 0 0 0 6px #d32f2f;
+  }
+  .bc-logo img { width: 100%; height: 100%; display: block; border-radius: 50%; }
+  .bc-body {
+    background: #fff; color: #111; border-radius: 6px; padding: 76px 1.75rem 1.75rem;
+    border-top: 4px solid #d32f2f; box-shadow: 0 20px 40px rgba(0,0,0,.6);
+  }
+  .bc-name { margin: 0; font-size: 1.7rem; font-weight: 700; letter-spacing: .02em; color: #000; }
+  .bc-role {
+    margin: .35rem 0 0; font-size: .75rem; font-weight: 500; letter-spacing: .3em;
+    text-transform: uppercase; color: #d32f2f;
+  }
+  .bc-rule { width: 40px; height: 2px; background: #000; margin: 1.25rem auto; border: 0; }
+  .bc-phone { display: block; font-size: 1.35rem; font-weight: 500; letter-spacing: .06em; color: #000; margin-bottom: 1.25rem; }
+  .bc-btn {
+    display: block; padding: 14px 16px; border-radius: 4px; font-size: .8rem; font-weight: 500;
+    letter-spacing: .12em; text-transform: uppercase; text-decoration: none; margin-top: .75rem;
+    transition: background-color .2s, color .2s, border-color .2s;
+  }
+  .bc-btn-dark { background: #000; color: #fff; border: 1px solid #000; }
+  .bc-btn-dark:hover { background: #d32f2f; border-color: #d32f2f; }
+  .bc-btn-light { background: #fff; color: #000; border: 1px solid #000; }
+  .bc-btn-light:hover { background: #000; color: #fff; }
+  .bc-tag { margin-top: 1.25rem; font-size: .7rem; letter-spacing: .3em; text-transform: uppercase; color: rgba(255,255,255,.5); }
+</style>
+<main class="bc-shell">
+  <div class="bc">
+    <div class="bc-logo"><img src="/assets/logo.png" alt="Deck14 Mobile Bar" /></div>
+    <div class="bc-body">
+      <h1 class="bc-name">{{person.name}}</h1>
+      <p class="bc-role">{{person.position}}</p>
+      <hr class="bc-rule" />
+      <a class="bc-phone" href="tel:{{person.phone}}">{{person.phone}}</a>
+      <a class="bc-btn bc-btn-dark" href="{{messengerUrl}}" target="_blank" rel="noopener">Message us on Messenger</a>
+      <a class="bc-btn bc-btn-light" href="{{mailto}}">Email concerns / quotations</a>
+      <a class="bc-btn bc-btn-light" href="/card/{{person.slug}}/contact.vcf" download>Save contact</a>
+    </div>
+    <div class="bc-tag">Deck14 Mobile Bar · Est. 2021</div>
+  </div>
+</main>
+</body>
+</html>
