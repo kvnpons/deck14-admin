@@ -15,6 +15,9 @@ import { TransactionType } from '@prisma/client';
 import { LiquidationService } from './liquidation.service';
 import { CreateTransactionDto, RECORDABLE_TYPES } from './dto/transaction.dto';
 
+/** Only allow redirecting back to an event page (no open redirects). */
+const safeRedirect = (v?: string) => (v && /^\/events\/[\w-]+$/.test(v) ? v : '');
+
 @Controller('liquidation')
 export class LiquidationController {
   constructor(private readonly liquidation: LiquidationService) {}
@@ -40,7 +43,11 @@ export class LiquidationController {
 
   @Get('new')
   @Render('liquidation/new')
-  async newPage(@Query('type') type?: TransactionType, @Query('eventId') eventId?: string) {
+  async newPage(
+    @Query('type') type?: TransactionType,
+    @Query('eventId') eventId?: string,
+    @Query('redirectTo') redirectTo?: string,
+  ) {
     const [events, users] = await Promise.all([
       this.liquidation.listEventsForSelect(),
       this.liquidation.listUsersForSelect(),
@@ -52,6 +59,7 @@ export class LiquidationController {
       users,
       selectedType: type || TransactionType.INCOME,
       selectedEventId: eventId || '',
+      redirectTo: safeRedirect(redirectTo),
     };
   }
 
@@ -70,7 +78,7 @@ export class LiquidationController {
     return {
       title: 'Edit transaction',
       isEdit: true,
-      redirectTo: redirectTo && /^\/events\/[\w-]+$/.test(redirectTo) ? redirectTo : '',
+      redirectTo: safeRedirect(redirectTo),
       txn,
       events,
       users,
@@ -91,19 +99,19 @@ export class LiquidationController {
   ) {
     await this.liquidation.update(id, dto);
     (req as any).flash('success', 'Transaction updated.');
-    const safe = redirectTo && /^\/events\/[\w-]+$/.test(redirectTo);
-    return res.redirect(safe ? redirectTo! : '/liquidation');
+    return res.redirect(safeRedirect(redirectTo) || '/liquidation');
   }
 
   @Post()
   async create(
     @Body() dto: CreateTransactionDto,
+    @Body('redirectTo') redirectTo: string | undefined,
     @Req() req: Request,
     @Res() res: Response,
   ) {
     await this.liquidation.create(dto);
     (req as any).flash('success', 'Transaction recorded.');
-    return res.redirect('/liquidation');
+    return res.redirect(safeRedirect(redirectTo) || '/liquidation');
   }
 
   @Post(':id/delete')
@@ -115,7 +123,6 @@ export class LiquidationController {
   ) {
     await this.liquidation.remove(id);
     (req as any).flash('success', 'Transaction removed.');
-    const safe = redirectTo && /^\/events\/[\w-]+$/.test(redirectTo);
-    return res.redirect(safe ? redirectTo! : '/liquidation');
+    return res.redirect(safeRedirect(redirectTo) || '/liquidation');
   }
 }
