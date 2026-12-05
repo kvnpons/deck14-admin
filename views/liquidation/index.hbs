@@ -87,8 +87,9 @@
               {{/if}}
             </td>
             <td class="num">{{formatMoney this.amount}}</td>
-            <td>
-              <form method="POST" action="/liquidation/{{this.id}}/delete" onsubmit="return confirm('Remove transaction?')">
+            <td style="white-space:nowrap">
+              {{#unless (eq this.type "PETTY_CASH")}}<a href="/liquidation/{{this.id}}/edit" title="Edit">Edit</a>{{/unless}}
+              <form method="POST" action="/liquidation/{{this.id}}/delete" style="display:inline" onsubmit="return confirm('Remove transaction?')">
                 <button type="submit" class="btn-icon" title="Delete">×</button>
               </form>
             </td>

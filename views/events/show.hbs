@@ -99,6 +99,7 @@
             <td>{{this.description}}</td>
             <td class="num">{{formatMoney this.amount}}</td>
             <td class="num">
+              {{#unless (eq this.type "PETTY_CASH")}}<a class="btn btn-link" href="/liquidation/{{this.id}}/edit?redirectTo=/events/{{../event.id}}">Edit</a>{{/unless}}
               <form method="POST" action="/liquidation/{{this.id}}/delete" style="display:inline" onsubmit="return confirm('Remove this transaction?')">
                 <input type="hidden" name="redirectTo" value="/events/{{../event.id}}">
                 <button type="submit" class="btn btn-link">Remove</button>

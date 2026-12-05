@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { TransactionType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTransactionDto } from './dto/transaction.dto';
@@ -37,7 +37,8 @@ export class LiquidationService {
     });
   }
 
-  async create(dto: CreateTransactionDto) {
+  /** Validates references and maps the DTO to row data (shared by create and update). */
+  private async toData(dto: CreateTransactionDto) {
     const eventOnly =
       dto.type === TransactionType.INCOME || dto.type === TransactionType.EXPENSE;
     const loan = dto.type === TransactionType.LOAN;
@@ -59,16 +60,37 @@ export class LiquidationService {
       if (!user) throw new BadRequestException('Selected user does not exist');
     }
 
+    return {
+      type: dto.type,
+      amount: dto.amount,
+      description: dto.description,
+      eventId: eventOnly ? dto.eventId! : pettyEventId,
+      employeeName: loan ? dto.employeeName! : null,
+      userId: userBound ? dto.userId! : null,
+    };
+  }
+
+  async create(dto: CreateTransactionDto) {
+    const data = await this.toData(dto);
     return this.prisma.transaction.create({
-      data: {
-        type: dto.type,
-        amount: dto.amount,
-        description: dto.description,
-        occurredAt: dto.occurredAt ? new Date(dto.occurredAt) : new Date(),
-        eventId: eventOnly ? dto.eventId : pettyEventId,
-        employeeName: loan ? dto.employeeName : null,
-        userId: userBound ? dto.userId : null,
-      },
+      data: { ...data, occurredAt: dto.occurredAt ? new Date(dto.occurredAt) : new Date() },
+    });
+  }
+
+  findOrThrow(id: string) {
+    return this.prisma.transaction.findUnique({ where: { id } }).then((t) => {
+      if (!t) throw new NotFoundException('Transaction not found');
+      return t;
+    });
+  }
+
+  async update(id: string, dto: CreateTransactionDto) {
+    const existing = await this.findOrThrow(id);
+    const data = await this.toData(dto);
+    return this.prisma.transaction.update({
+      where: { id },
+      // Leaving the date blank keeps the original one.
+      data: { ...data, occurredAt: dto.occurredAt ? new Date(dto.occurredAt) : existing.occurredAt },
     });
   }
 

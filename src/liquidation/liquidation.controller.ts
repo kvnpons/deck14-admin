@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -52,6 +53,46 @@ export class LiquidationController {
       selectedType: type || TransactionType.INCOME,
       selectedEventId: eventId || '',
     };
+  }
+
+  @Get(':id/edit')
+  @Render('liquidation/new')
+  async editPage(@Param('id') id: string, @Query('redirectTo') redirectTo?: string) {
+    const [txn, events, users] = await Promise.all([
+      this.liquidation.findOrThrow(id),
+      this.liquidation.listEventsForSelect(),
+      this.liquidation.listUsersForSelect(),
+    ]);
+    // Legacy PETTY_CASH rows are read-only history (the UI hides their Edit link).
+    if (!(RECORDABLE_TYPES as TransactionType[]).includes(txn.type)) {
+      throw new BadRequestException('This legacy transaction type cannot be edited.');
+    }
+    return {
+      title: 'Edit transaction',
+      isEdit: true,
+      redirectTo: redirectTo && /^\/events\/[\w-]+$/.test(redirectTo) ? redirectTo : '',
+      txn,
+      events,
+      users,
+      transactionTypes: RECORDABLE_TYPES,
+      selectedType: txn.type,
+      selectedEventId: txn.eventId || '',
+      selectedUserId: txn.userId || '',
+    };
+  }
+
+  @Post(':id')
+  async update(
+    @Param('id') id: string,
+    @Body() dto: CreateTransactionDto,
+    @Body('redirectTo') redirectTo: string | undefined,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    await this.liquidation.update(id, dto);
+    (req as any).flash('success', 'Transaction updated.');
+    const safe = redirectTo && /^\/events\/[\w-]+$/.test(redirectTo);
+    return res.redirect(safe ? redirectTo! : '/liquidation');
   }
 
   @Post()
