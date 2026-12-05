@@ -11,49 +11,103 @@
         <div class="qr-src" style="width:220px;margin:0 auto">{{{this.qr}}}</div>
         <h2>{{this.name}}</h2>
         <p class="muted">{{this.position}} · {{this.phone}}</p>
+        <p><a href="{{this.url}}" target="_blank">Open card</a></p>
         <p>
-          <a href="{{this.url}}" target="_blank">Open card</a> ·
-          <a href="#" class="dl-card" data-name="{{this.name}}" data-position="{{this.position}}" data-phone="{{this.phone}}" data-slug="{{this.slug}}">Download calling card</a>
+          <a href="#" class="dl-card" data-mode="card" data-name="{{this.name}}" data-position="{{this.position}}" data-phone="{{this.phone}}" data-slug="{{this.slug}}">Calling card</a> ·
+          <a href="#" class="dl-card" data-mode="phone" data-name="{{this.name}}" data-position="{{this.position}}" data-phone="{{this.phone}}" data-slug="{{this.slug}}">Phone wallpaper</a> ·
+          <a href="#" class="dl-card" data-mode="desktop" data-name="{{this.name}}" data-position="{{this.position}}" data-phone="{{this.phone}}" data-slug="{{this.slug}}">Desktop wallpaper</a>
         </p>
       </div>
     {{/each}}
   </div>
 </main>
 <script>
+  function loadImg(src) {
+    return new Promise(function (r, j) {
+      var i = new Image(); i.onload = function () { r(i); };
+      i.onerror = function () { j(new Error('Failed to load ' + src.slice(0, 40))); };
+      i.src = src;
+    });
+  }
+  var SANS = 'Helvetica, Arial, sans-serif';
+
+  function paintBackground(x, W, H, fontPx, cy, rot, alpha) {
+    var g = x.createRadialGradient(W / 2, 0, 0, W / 2, 0, Math.max(W, H) * .8);
+    g.addColorStop(0, '#2a2a2a'); g.addColorStop(1, '#0b0b0b');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.save(); x.translate(W / 2, cy); x.rotate(rot);
+    x.font = 'italic 700 ' + fontPx + 'px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.shadowColor = 'rgba(255,255,255,.55)'; x.shadowBlur = fontPx / 3; x.fillStyle = 'rgba(255,255,255,' + alpha + ')';
+    x.fillText('The Deck 14', 0, 0); x.restore();
+    x.shadowBlur = 0;
+  }
+
+  function circleLogo(x, logo, cx, cy, r) {
+    x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fillStyle = '#fff'; x.fill(); x.clip();
+    x.drawImage(logo, cx - r * .92, cy - r * .92, r * 1.84, r * 1.84); x.restore();
+  }
+
+  function spaced(t) { return t.toUpperCase().split('').join(' '); }
+
+  // Landscape layout drawn in a 1050x600 box (used for the card and, scaled, the desktop wallpaper).
+  function drawLandscape(x, d, qr, logo) {
+    circleLogo(x, logo, 150, 130, 60);
+    x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+    x.font = '700 54px ' + SANS; x.fillText(d.name, 80, 320);
+    x.font = '500 22px ' + SANS; x.fillStyle = 'rgba(255,255,255,.7)'; x.fillText(spaced(d.position), 80, 365);
+    x.fillStyle = '#fff'; x.font = '500 34px ' + SANS; x.fillText(d.phone, 80, 440);
+    x.font = '500 20px ' + SANS; x.fillStyle = 'rgba(255,255,255,.55)'; x.fillText('DECK14 MOBILE BAR', 80, 520);
+    x.fillStyle = '#fff'; x.fillRect(590, 100, 400, 400); x.drawImage(qr, 600, 110, 380, 380);
+  }
+
+  var MODES = {
+    card: { W: 1050, H: 600, suffix: 'calling-card' },
+    desktop: { W: 2560, H: 1440, suffix: 'wallpaper-desktop' },
+    phone: { W: 1290, H: 2796, suffix: 'wallpaper-phone' }
+  };
+
+  function render(mode, d, qr, logo) {
+    var m = MODES[mode], W = m.W, H = m.H;
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var x = c.getContext('2d');
+    if (mode === 'card') {
+      paintBackground(x, W, H, 120, H / 2, -.18, .07);
+      drawLandscape(x, d, qr, logo);
+    } else if (mode === 'desktop') {
+      paintBackground(x, W, H, 300, H / 2, -.18, .08);
+      var k = W / 1050;
+      x.save(); x.translate(0, (H - 600 * k) / 2); x.scale(k, k); drawLandscape(x, d, qr, logo); x.restore();
+    } else {
+      // Portrait: top ~1/3 is left empty for the lock-screen clock; content ends above the bottom buttons.
+      paintBackground(x, W, H, 230, H * .38, -.18, .09);
+      var cx = W / 2;
+      circleLogo(x, logo, cx, 1450, 100);
+      x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#fff';
+      x.font = '700 92px ' + SANS; x.fillText(d.name, cx, 1700);
+      x.font = '500 36px ' + SANS; x.fillStyle = 'rgba(255,255,255,.7)'; x.fillText(spaced(d.position), cx, 1768);
+      x.fillStyle = '#fff'; x.font = '500 56px ' + SANS; x.fillText(d.phone, cx, 1860);
+      x.fillStyle = '#fff'; x.fillRect(cx - 230, 1950, 460, 460); x.drawImage(qr, cx - 210, 1970, 420, 420);
+      x.font = '500 30px ' + SANS; x.fillStyle = 'rgba(255,255,255,.55)'; x.fillText('DECK14 MOBILE BAR', cx, 2480);
+    }
+    return c;
+  }
+
   document.querySelectorAll('.dl-card').forEach(function (a) {
     a.addEventListener('click', async function (e) {
       e.preventDefault();
       try {
-      var d = a.dataset, W = 1050, H = 600;
-      var c = document.createElement('canvas'); c.width = W; c.height = H;
-      var x = c.getContext('2d');
-      function img(src) { return new Promise(function (r, j) { var i = new Image(); i.onload = function () { r(i); }; i.onerror = function () { j(new Error('Failed to load ' + src.slice(0, 40))); }; i.src = src; }); }
-      var svg = a.closest('.form-card').querySelector('.qr-src svg').outerHTML;
-      var qr = await img('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(/ (width|height)="[^"]*"/g, '').replace('<svg', '<svg width="400" height="400"')));
-      var logo = await img('/assets/logo.png');
-      var g = x.createRadialGradient(W / 2, 0, 0, W / 2, 0, W * .8);
-      g.addColorStop(0, '#2a2a2a'); g.addColorStop(1, '#0b0b0b');
-      x.fillStyle = g; x.fillRect(0, 0, W, H);
-      x.save(); x.translate(W / 2, H / 2); x.rotate(-.18);
-      x.font = 'italic 700 120px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.shadowColor = 'rgba(255,255,255,.55)'; x.shadowBlur = 40; x.fillStyle = 'rgba(255,255,255,.07)';
-      x.fillText('The Deck 14', 0, 0); x.restore();
-      x.shadowBlur = 0;
-      x.save(); x.beginPath(); x.arc(150, 130, 60, 0, Math.PI * 2); x.fillStyle = '#fff'; x.fill(); x.clip();
-      x.drawImage(logo, 95, 75, 110, 110); x.restore();
-      x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
-      x.font = '700 54px Helvetica, Arial, sans-serif'; x.fillText(d.name, 80, 320);
-      x.font = '500 22px Helvetica, Arial, sans-serif'; x.fillStyle = 'rgba(255,255,255,.7)';
-      x.fillText(d.position.toUpperCase().split('').join(' '), 80, 365);
-      x.fillStyle = '#fff'; x.font = '500 34px Helvetica, Arial, sans-serif'; x.fillText(d.phone, 80, 440);
-      x.font = '500 20px Helvetica, Arial, sans-serif'; x.fillStyle = 'rgba(255,255,255,.55)';
-      x.fillText('DECK14 MOBILE BAR', 80, 520);
-      x.fillStyle = '#fff'; x.fillRect(590, 100, 400, 400); x.drawImage(qr, 600, 110, 380, 380);
-      c.toBlob(function (b) {
-        var l = document.createElement('a'); l.href = URL.createObjectURL(b);
-        l.download = d.slug + '-calling-card.png'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(l.href); }, 1000);
-      }, 'image/png');
-      } catch (err) { console.error(err); alert('Could not generate the calling card image. Please try again.'); }
+        var d = a.dataset, mode = d.mode || 'card';
+        var svg = a.closest('.form-card').querySelector('.qr-src svg').outerHTML;
+        var qr = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(/ (width|height)="[^"]*"/g, '').replace('<svg', '<svg width="800" height="800"')));
+        var logo = await loadImg('/assets/logo.png');
+        var c = render(mode, d, qr, logo);
+        c.toBlob(function (b) {
+          var l = document.createElement('a'); l.href = URL.createObjectURL(b);
+          l.download = d.slug + '-' + MODES[mode].suffix + '.png';
+          document.body.appendChild(l); l.click(); l.remove();
+          setTimeout(function () { URL.revokeObjectURL(l.href); }, 1000);
+        }, 'image/png');
+      } catch (err) { console.error(err); alert('Could not generate the image. Please try again.'); }
     });
   });
 </script>
