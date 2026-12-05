@@ -12,7 +12,10 @@ import {
 import { TransactionType } from '@prisma/client';
 
 const USER_TYPES = [
+  TransactionType.LOAN,
+  TransactionType.LOAN_PAYMENT,
   TransactionType.PETTY_CASH_ASSIGN,
+  TransactionType.PETTY_CASH_RETURN,
   TransactionType.PETTY_CASH_EXPENSE,
   TransactionType.WITHDRAWAL,
 ] as string[];
@@ -22,8 +25,10 @@ export const RECORDABLE_TYPES = [
   TransactionType.INCOME,
   TransactionType.EXPENSE,
   TransactionType.LOAN,
+  TransactionType.LOAN_PAYMENT,
   TransactionType.PETTY_CASH_ASSIGN,
   TransactionType.PETTY_CASH_EXPENSE,
+  TransactionType.PETTY_CASH_RETURN,
   TransactionType.WITHDRAWAL,
 ];
 
@@ -56,13 +61,7 @@ export class CreateTransactionDto {
   @IsNotEmpty({ message: 'Income/expense must be tied to an event' })
   eventId?: string;
 
-  // Required for LOAN
-  @ValidateIf((o) => o.type === TransactionType.LOAN)
-  @IsString()
-  @IsNotEmpty({ message: 'Loan must name an employee' })
-  employeeName?: string;
-
-  // Required for petty cash assignment / expense and withdrawals
+  // Required for loans, loan payments, petty cash assignment / expense / return and withdrawals
   @ValidateIf((o) => USER_TYPES.includes(o.type))
   @IsString()
   @IsNotEmpty({ message: 'Select a user' })

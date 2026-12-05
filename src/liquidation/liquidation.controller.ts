@@ -24,7 +24,7 @@ export class LiquidationController {
   async index(@Query('type') type?: TransactionType, @Query('eventId') eventId?: string) {
     const [transactions, ledger, events] = await Promise.all([
       this.liquidation.listTransactions({ type, eventId: eventId || undefined }),
-      this.liquidation.employeeLedger(),
+      this.liquidation.borrowerLedger(),
       this.liquidation.listEventsForSelect(),
     ]);
     return {

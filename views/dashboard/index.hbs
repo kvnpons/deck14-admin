@@ -17,7 +17,7 @@
     <div class="card stat">
       <div class="stat-label">Central Fund</div>
       <div class="stat-value {{#if (isNegative balances.centralFund)}}negative{{/if}}">₱ {{formatMoney balances.centralFund}}</div>
-      <small class="muted">unassigned · income − expense − loans − assigned petty cash − withdrawals (all time)</small>
+      <small class="muted">unassigned · income − expense − loans + loan payments − assigned petty cash + petty cash returns − withdrawals (all time)</small>
     </div>
     <div class="card stat">
       <div class="stat-label">Petty Cash Funds</div>
@@ -45,7 +45,16 @@
     </div>
     <div class="card stat">
       <div class="stat-label">Outstanding Loans</div>
+      <div class="stat-value">₱ {{formatMoney balances.loansOutstanding}}</div>
+      <small class="muted">loans − loan payments (all time)</small>
+    </div>
+    <div class="card stat">
+      <div class="stat-label">Loans Given</div>
       <div class="stat-value">₱ {{formatMoney funds.loans}}</div>
+    </div>
+    <div class="card stat">
+      <div class="stat-label">Loan Payments</div>
+      <div class="stat-value">₱ {{formatMoney funds.loanPayments}}</div>
     </div>
     <div class="card stat">
       <div class="stat-label">Petty Cash Assigned</div>
@@ -54,6 +63,10 @@
     <div class="card stat">
       <div class="stat-label">Petty Cash Spent</div>
       <div class="stat-value">₱ {{formatMoney funds.pettySpent}}</div>
+    </div>
+    <div class="card stat">
+      <div class="stat-label">Petty Cash Returned</div>
+      <div class="stat-value">₱ {{formatMoney funds.pettyReturned}}</div>
     </div>
     <div class="card stat">
       <div class="stat-label">Withdrawn (period)</div>
@@ -66,6 +79,9 @@
       <h2>Funds per user</h2>
       <span>
         <a class="btn btn-link" href="/liquidation/new?type=PETTY_CASH_ASSIGN">Assign petty cash</a>
+        <a class="btn btn-link" href="/liquidation/new?type=PETTY_CASH_RETURN">Return petty cash</a>
+        <a class="btn btn-link" href="/liquidation/new?type=LOAN">Give loan</a>
+        <a class="btn btn-link" href="/liquidation/new?type=LOAN_PAYMENT">Loan payment</a>
         <a class="btn btn-link" href="/liquidation/new?type=WITHDRAWAL">Withdraw fund</a>
       </span>
     </div>
@@ -75,7 +91,9 @@
           <th>User</th>
           <th class="num">Assigned</th>
           <th class="num">Spent</th>
+          <th class="num">Returned</th>
           <th class="num">Petty cash balance</th>
+          <th class="num">Loan outstanding</th>
           <th class="num">Withdrawn</th>
         </tr>
       </thead>
@@ -85,7 +103,9 @@
             <td>{{this.username}}</td>
             <td class="num">{{formatMoney this.assigned}}</td>
             <td class="num">{{formatMoney this.spent}}</td>
+            <td class="num">{{formatMoney this.returned}}</td>
             <td class="num {{#if (isNegative this.balance)}}negative{{/if}}"><strong>{{formatMoney this.balance}}</strong></td>
+            <td class="num">{{formatMoney this.loanOutstanding}}</td>
             <td class="num">{{formatMoney this.withdrawn}}</td>
           </tr>
         {{/each}}

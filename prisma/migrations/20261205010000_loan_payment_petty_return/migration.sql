@@ -1,0 +1,3 @@
+-- AlterEnum
+ALTER TYPE "TransactionType" ADD VALUE 'LOAN_PAYMENT';
+ALTER TYPE "TransactionType" ADD VALUE 'PETTY_CASH_RETURN';

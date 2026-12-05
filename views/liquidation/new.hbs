@@ -40,12 +40,7 @@
       </select>
     </label>
 
-    <label data-show-when="LOAN">
-      <span>Employee name</span>
-      <input type="text" name="employeeName" value="{{txn.employeeName}}" />
-    </label>
-
-    <label data-show-when="PETTY_CASH_ASSIGN,PETTY_CASH_EXPENSE,WITHDRAWAL">
+    <label data-show-when="LOAN,LOAN_PAYMENT,PETTY_CASH_ASSIGN,PETTY_CASH_EXPENSE,PETTY_CASH_RETURN,WITHDRAWAL">
       <span>User</span>
       <select name="userId">
         <option value="">— select user —</option>

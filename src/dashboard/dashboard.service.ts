@@ -7,9 +7,11 @@ export interface FundSummary {
   income: number;
   expense: number; // EXPENSE + petty cash spends charged to an event (matches the event P&L table)
   net: number; // income - EXPENSE - all petty cash spent (each peso counted once)
-  loans: number;
+  loans: number; // loans given
+  loanPayments: number;
   pettyAssigned: number;
   pettySpent: number;
+  pettyReturned: number;
   withdrawn: number;
 }
 
@@ -18,14 +20,18 @@ export interface UserPettyCash {
   username: string;
   assigned: number;
   spent: number;
-  balance: number; // assigned - spent
+  returned: number; // unspent petty cash given back to the central fund
+  balance: number; // assigned - spent - returned
   withdrawn: number; // central fund paid out to this user
+  loanOutstanding: number; // loans - loan payments
 }
 
 export interface FundBalances {
   // Current (all-time) balances, independent of the date range
-  centralFund: number; // income - expense - loans - assigned petty cash - withdrawals
+  // income - expense - loans + loan payments - assigned petty cash + petty cash returns - withdrawals
+  centralFund: number;
   withdrawnTotal: number;
+  loansOutstanding: number; // all loans - all loan payments (incl. legacy name-only loans)
   pettyCashTotal: number; // sum of user petty cash balances
   users: UserPettyCash[];
 }
@@ -85,8 +91,10 @@ export class DashboardService {
       expense: round(t.EXPENSE + Number(linked._sum.amount ?? 0)),
       net: round(t.INCOME - t.EXPENSE - t.PETTY_CASH_EXPENSE),
       loans: t.LOAN,
+      loanPayments: t.LOAN_PAYMENT,
       pettyAssigned: t.PETTY_CASH_ASSIGN,
       pettySpent: t.PETTY_CASH_EXPENSE,
+      pettyReturned: t.PETTY_CASH_RETURN,
       withdrawn: t.WITHDRAWAL,
     };
   }
@@ -103,7 +111,10 @@ export class DashboardService {
             in: [
               TransactionType.PETTY_CASH_ASSIGN,
               TransactionType.PETTY_CASH_EXPENSE,
+              TransactionType.PETTY_CASH_RETURN,
               TransactionType.WITHDRAWAL,
+              TransactionType.LOAN,
+              TransactionType.LOAN_PAYMENT,
             ],
           },
         },
@@ -112,26 +123,49 @@ export class DashboardService {
       this.prisma.user.findMany({ orderBy: { username: 'asc' }, select: { id: true, username: true } }),
     ]);
 
-    const byUser = new Map<string, { assigned: number; spent: number; withdrawn: number }>();
+    const blank = () => ({ assigned: 0, spent: 0, returned: 0, withdrawn: 0, loaned: 0, loanPaid: 0 });
+    const byUser = new Map<string, ReturnType<typeof blank>>();
     for (const r of perUser) {
-      const e = byUser.get(r.userId!) || { assigned: 0, spent: 0, withdrawn: 0 };
+      const e = byUser.get(r.userId!) || blank();
       const v = Number(r._sum.amount ?? 0);
       if (r.type === TransactionType.PETTY_CASH_ASSIGN) e.assigned = v;
       else if (r.type === TransactionType.PETTY_CASH_EXPENSE) e.spent = v;
-      else e.withdrawn = v;
+      else if (r.type === TransactionType.PETTY_CASH_RETURN) e.returned = v;
+      else if (r.type === TransactionType.WITHDRAWAL) e.withdrawn = v;
+      else if (r.type === TransactionType.LOAN) e.loaned = v;
+      else e.loanPaid = v;
       byUser.set(r.userId!, e);
     }
 
     const round = (n: number) => Math.round(n * 100) / 100;
     const rows = users.map((u) => {
-      const { assigned, spent, withdrawn } = byUser.get(u.id) || { assigned: 0, spent: 0, withdrawn: 0 };
-      return { userId: u.id, username: u.username, assigned, spent, balance: round(assigned - spent), withdrawn };
+      const e = byUser.get(u.id) || blank();
+      return {
+        userId: u.id,
+        username: u.username,
+        assigned: e.assigned,
+        spent: e.spent,
+        returned: e.returned,
+        balance: round(e.assigned - e.spent - e.returned),
+        withdrawn: e.withdrawn,
+        loanOutstanding: round(e.loaned - e.loanPaid),
+      };
     });
 
     // Legacy PETTY_CASH rows (unmatched to a user) still left the central fund.
-    const centralFund = round(t.INCOME - t.EXPENSE - t.LOAN - t.PETTY_CASH - t.PETTY_CASH_ASSIGN - t.WITHDRAWAL);
+    const centralFund = round(
+      t.INCOME -
+        t.EXPENSE -
+        t.LOAN +
+        t.LOAN_PAYMENT -
+        t.PETTY_CASH -
+        t.PETTY_CASH_ASSIGN +
+        t.PETTY_CASH_RETURN -
+        t.WITHDRAWAL,
+    );
     return {
       centralFund,
+      loansOutstanding: round(t.LOAN - t.LOAN_PAYMENT),
       withdrawnTotal: round(rows.reduce((a, r) => a + r.withdrawn, 0)),
       pettyCashTotal: round(rows.reduce((a, r) => a + r.balance, 0)),
       users: rows,

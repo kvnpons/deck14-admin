@@ -17,7 +17,12 @@ enum BookingStatus {
 enum TransactionType {
   INCOME
   EXPENSE
+  // Central fund -> a user (borrower). Outstanding = loans - loan payments.
   LOAN
+  // A user repaying a loan: back into the central fund.
+  LOAN_PAYMENT
+  // A user returning unspent petty cash: back into the central fund.
+  PETTY_CASH_RETURN
   // Legacy: pre-assignment petty cash keyed by employee name. Not offered in the UI.
   PETTY_CASH
   // Central fund -> a user's petty cash fund.
@@ -99,7 +104,8 @@ model Transaction {
   eventId String?
   event   Event?  @relation(fields: [eventId], references: [id], onDelete: Restrict)
 
-  // Set for PETTY_CASH_ASSIGN / PETTY_CASH_EXPENSE / WITHDRAWAL: the user concerned.
+  // Set for LOAN / LOAN_PAYMENT / PETTY_CASH_* / WITHDRAWAL: the user concerned.
+  // (Legacy LOAN rows that matched no user keep employeeName instead.)
   userId String?
   user   User?   @relation(fields: [userId], references: [id], onDelete: Restrict)
 

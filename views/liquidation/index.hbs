@@ -9,22 +9,26 @@
 
   <section class="card">
     <div class="card-head">
-      <h2>Employee ledger</h2>
-      <span class="muted">Outstanding loans by person. Petty cash funds are on the <a href="/">dashboard</a>.</span>
+      <h2>Loan ledger</h2>
+      <span class="muted">Loans, payments and outstanding balance by user. Petty cash funds are on the <a href="/">dashboard</a>.</span>
     </div>
     {{#if ledger.length}}
     <table class="data-table">
       <thead>
         <tr>
-          <th>Employee</th>
-          <th class="num">Loans</th>
+          <th>Borrower</th>
+          <th class="num">Loaned</th>
+          <th class="num">Paid</th>
+          <th class="num">Outstanding</th>
         </tr>
       </thead>
       <tbody>
         {{#each ledger}}
           <tr>
-            <td>{{this.employeeName}}</td>
-            <td class="num"><strong>{{formatMoney this.loans}}</strong></td>
+            <td>{{this.name}}{{#if this.legacy}} <span class="muted">(legacy, no user)</span>{{/if}}</td>
+            <td class="num">{{formatMoney this.loaned}}</td>
+            <td class="num">{{formatMoney this.paid}}</td>
+            <td class="num"><strong>{{formatMoney this.outstanding}}</strong></td>
           </tr>
         {{/each}}
       </tbody>
@@ -64,7 +68,7 @@
           <th>Date</th>
           <th>Type</th>
           <th>Description</th>
-          <th>Event / Employee</th>
+          <th>Event / User</th>
           <th class="num">Amount</th>
           <th></th>
         </tr>
