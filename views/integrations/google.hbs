@@ -1,0 +1,47 @@
+{{> head}}
+{{> nav}}
+<main class="container">
+  {{> flash}}
+  <div class="page-head">
+    <h1>Google Calendar</h1>
+  </div>
+  <p class="muted">Confirmed events are added to the connected calendar, and every user with an email below is invited. Moving an event out of Confirmed, or deleting it, removes it again. Reminders: 1 day before (popup + email) and 2 hours before (popup).</p>
+
+  <section class="card">
+    <h2>Connection</h2>
+    {{#unless configured}}
+      <p>Not configured. Set <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> in the environment, and add this redirect URI to your Google OAuth client:</p>
+      <p><input type="text" readonly value="{{redirectUri}}" onclick="this.select()" style="width:100%" /></p>
+    {{else}}
+      {{#if connection}}
+        <p>Connected as <strong>{{connection.accountEmail}}</strong>.</p>
+        <div class="actions">
+          <form method="POST" action="/integrations/google/resync" style="display:inline"><button type="submit" class="btn">Resync upcoming events</button></form>
+          <form method="POST" action="/integrations/google/disconnect" style="display:inline" onsubmit="return confirm('Disconnect Google Calendar?')"><button type="submit" class="btn btn-link">Disconnect</button></form>
+        </div>
+      {{else}}
+        <p>Not connected.</p>
+        <a class="btn btn-primary" href="/integrations/google/connect">Connect Google account</a>
+      {{/if}}
+    {{/unless}}
+  </section>
+
+  <section class="card">
+    <h2>Invitees</h2>
+    <form method="POST" action="/integrations/google/emails">
+      <table class="data-table">
+        <thead><tr><th>User</th><th>Email</th></tr></thead>
+        <tbody>
+          {{#each users}}
+          <tr>
+            <td>{{this.username}}</td>
+            <td><input type="email" name="email_{{this.id}}" value="{{this.email}}" placeholder="name@gmail.com" style="width:100%" /></td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+      <p><button type="submit" class="btn btn-primary">Save emails</button></p>
+    </form>
+  </section>
+</main>
+{{> footer}}

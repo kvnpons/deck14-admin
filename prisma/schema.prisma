@@ -64,6 +64,8 @@ model Event {
   menu          EventMenu?
   quotations    Quotation[]
   bookingLink   BookingLink?
+  // Id of the mirrored Google Calendar event; set while the event is CONFIRMED.
+  googleEventId String?
 
   @@index([eventDate])
   @@index([status])
@@ -225,8 +227,20 @@ model BookingLink {
 model User {
   id           String   @id @default(cuid())
   username     String   @unique
+  // Invited to confirmed events on Google Calendar when set.
+  email        String?
   passwordHash String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   transactions Transaction[]
+}
+
+// Single row (id = "default"): the Google account whose calendar confirmed events are written to.
+model GoogleConnection {
+  id           String   @id @default("default")
+  accountEmail String
+  refreshToken String
+  calendarId   String   @default("primary")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }

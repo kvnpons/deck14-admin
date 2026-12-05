@@ -2,6 +2,7 @@ import { randomBytes } from 'crypto';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { BookingStatus, Prisma, TransactionType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { GoogleCalendarService } from '../google/google-calendar.service';
 import { CreateEventDto, PublicBookingDto, UpdateEventDto } from './dto/event.dto';
 
 export const NEW_CLIENT = '__new__';
@@ -10,7 +11,7 @@ export type EventSortField = (typeof EVENT_SORT_FIELDS)[number];
 
 @Injectable()
 export class EventsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly calendar: GoogleCalendarService) {}
 
   async list(
     status?: BookingStatus | BookingStatus[],
@@ -137,7 +138,7 @@ export class EventsService {
     return this.prisma.bookingLink.deleteMany({ where: { id } });
   }
 
-  update(id: string, dto: UpdateEventDto) {
+  async update(id: string, dto: UpdateEventDto) {
     const data: Prisma.EventUpdateInput = {
       clientName: dto.clientName,
       eventDate: new Date(dto.eventDate),
@@ -151,7 +152,9 @@ export class EventsService {
       status: dto.status,
       client: dto.clientId === undefined ? undefined : dto.clientId ? { connect: { id: dto.clientId } } : { disconnect: true },
     };
-    return this.prisma.event.update({ where: { id }, data });
+    const event = await this.prisma.event.update({ where: { id }, data });
+    await this.calendar.syncEvent(id);
+    return event;
   }
 
   async remove(id: string) {
@@ -161,7 +164,9 @@ export class EventsService {
         `Cannot delete: ${count} transaction(s) are allocated to this event. Remove them first, or mark the event CANCELLED.`,
       );
     }
-    return this.prisma.event.delete({ where: { id } });
+    const event = await this.prisma.event.delete({ where: { id } });
+    await this.calendar.removeRemote(event.googleEventId);
+    return event;
   }
 
   async pnl(id: string) {
