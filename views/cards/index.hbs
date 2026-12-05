@@ -23,12 +23,13 @@
   document.querySelectorAll('.dl-card').forEach(function (a) {
     a.addEventListener('click', async function (e) {
       e.preventDefault();
+      try {
       var d = a.dataset, W = 1050, H = 600;
       var c = document.createElement('canvas'); c.width = W; c.height = H;
       var x = c.getContext('2d');
-      function img(src) { return new Promise(function (r, j) { var i = new Image(); i.onload = function () { r(i); }; i.onerror = j; i.src = src; }); }
+      function img(src) { return new Promise(function (r, j) { var i = new Image(); i.onload = function () { r(i); }; i.onerror = function () { j(new Error('Failed to load ' + src.slice(0, 40))); }; i.src = src; }); }
       var svg = a.closest('.form-card').querySelector('.qr-src svg').outerHTML;
-      var qr = await img('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg', '<svg width="400" height="400"')));
+      var qr = await img('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(/ (width|height)="[^"]*"/g, '').replace('<svg', '<svg width="400" height="400"')));
       var logo = await img('/assets/logo.png');
       var g = x.createRadialGradient(W / 2, 0, 0, W / 2, 0, W * .8);
       g.addColorStop(0, '#2a2a2a'); g.addColorStop(1, '#0b0b0b');
@@ -50,8 +51,9 @@
       x.fillStyle = '#fff'; x.fillRect(590, 100, 400, 400); x.drawImage(qr, 600, 110, 380, 380);
       c.toBlob(function (b) {
         var l = document.createElement('a'); l.href = URL.createObjectURL(b);
-        l.download = d.slug + '-calling-card.png'; l.click(); URL.revokeObjectURL(l.href);
+        l.download = d.slug + '-calling-card.png'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(l.href); }, 1000);
       }, 'image/png');
+      } catch (err) { console.error(err); alert('Could not generate the calling card image. Please try again.'); }
     });
   });
 </script>
