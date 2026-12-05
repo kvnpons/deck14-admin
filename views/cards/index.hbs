@@ -1,17 +1,58 @@
 {{> head}}
 {{> nav}}
 <main class="container">
-  <h1>Calling cards</h1>
-  <p class="muted">Scanning a QR code opens that person's virtual calling card.</p>
+  <h1>My calling card</h1>
+  {{#unless cards.length}}
+    <p class="muted">No calling card is assigned to your account.</p>
+  {{/unless}}
   <div style="display:flex;flex-wrap:wrap;gap:24px">
     {{#each cards}}
       <div class="form-card" style="text-align:center">
-        <div style="width:220px;margin:0 auto">{{{this.qr}}}</div>
+        <div class="qr-src" style="width:220px;margin:0 auto">{{{this.qr}}}</div>
         <h2>{{this.name}}</h2>
         <p class="muted">{{this.position}} · {{this.phone}}</p>
-        <p><a href="{{this.url}}" target="_blank">Open card</a> · <a href="/card/{{this.slug}}/qr.svg" download="{{this.slug}}-qr.svg">Download QR</a></p>
+        <p>
+          <a href="{{this.url}}" target="_blank">Open card</a> ·
+          <a href="#" class="dl-card" data-name="{{this.name}}" data-position="{{this.position}}" data-phone="{{this.phone}}" data-slug="{{this.slug}}">Download calling card</a>
+        </p>
       </div>
     {{/each}}
   </div>
 </main>
+<script>
+  document.querySelectorAll('.dl-card').forEach(function (a) {
+    a.addEventListener('click', async function (e) {
+      e.preventDefault();
+      var d = a.dataset, W = 1050, H = 600;
+      var c = document.createElement('canvas'); c.width = W; c.height = H;
+      var x = c.getContext('2d');
+      function img(src) { return new Promise(function (r, j) { var i = new Image(); i.onload = function () { r(i); }; i.onerror = j; i.src = src; }); }
+      var svg = a.closest('.form-card').querySelector('.qr-src svg').outerHTML;
+      var qr = await img('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg', '<svg width="400" height="400"')));
+      var logo = await img('/assets/logo.png');
+      var g = x.createRadialGradient(W / 2, 0, 0, W / 2, 0, W * .8);
+      g.addColorStop(0, '#2a2a2a'); g.addColorStop(1, '#0b0b0b');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      x.save(); x.translate(W / 2, H / 2); x.rotate(-.18);
+      x.font = 'italic 700 120px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.shadowColor = 'rgba(255,255,255,.55)'; x.shadowBlur = 40; x.fillStyle = 'rgba(255,255,255,.07)';
+      x.fillText('The Deck 14', 0, 0); x.restore();
+      x.shadowBlur = 0;
+      x.save(); x.beginPath(); x.arc(150, 130, 60, 0, Math.PI * 2); x.fillStyle = '#fff'; x.fill(); x.clip();
+      x.drawImage(logo, 95, 75, 110, 110); x.restore();
+      x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+      x.font = '700 54px Helvetica, Arial, sans-serif'; x.fillText(d.name, 80, 320);
+      x.font = '500 22px Helvetica, Arial, sans-serif'; x.fillStyle = 'rgba(255,255,255,.7)';
+      x.fillText(d.position.toUpperCase().split('').join(' '), 80, 365);
+      x.fillStyle = '#fff'; x.font = '500 34px Helvetica, Arial, sans-serif'; x.fillText(d.phone, 80, 440);
+      x.font = '500 20px Helvetica, Arial, sans-serif'; x.fillStyle = 'rgba(255,255,255,.55)';
+      x.fillText('DECK14 MOBILE BAR', 80, 520);
+      x.fillStyle = '#fff'; x.fillRect(590, 100, 400, 400); x.drawImage(qr, 600, 110, 380, 380);
+      c.toBlob(function (b) {
+        var l = document.createElement('a'); l.href = URL.createObjectURL(b);
+        l.download = d.slug + '-calling-card.png'; l.click(); URL.revokeObjectURL(l.href);
+      }, 'image/png');
+    });
+  });
+</script>
 {{> footer}}

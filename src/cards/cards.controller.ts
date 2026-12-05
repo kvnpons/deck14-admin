@@ -1,6 +1,7 @@
 import { Controller, Get, NotFoundException, Param, Req, Res } from '@nestjs/common';
 import { Request, Response } from 'express';
 import * as QRCode from 'qrcode';
+import { CurrentUser, AuthUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
 import { CARDS, MESSENGER_URL, RELATIONS_BCC, RELATIONS_EMAIL } from './cards.data';
 
@@ -16,16 +17,17 @@ function find(slug: string) {
 
 @Controller('card')
 export class CardsController {
-  /** Admin page listing every card with its QR code (for display / printing). */
+  /** Shows only the logged-in user's own card (with QR code for display / download). */
   @Get()
-  async index(@Req() req: Request, @Res() res: Response) {
+  async index(@CurrentUser() user: AuthUser, @Req() req: Request, @Res() res: Response) {
+    const mine = CARDS.filter((c) => c.username === user?.username);
     const cards = await Promise.all(
-      CARDS.map(async (c) => {
+      mine.map(async (c) => {
         const url = `${baseUrl(req)}/card/${c.slug}`;
         return { ...c, url, qr: await QRCode.toString(url, { type: 'svg', margin: 1, width: 220 }) };
       }),
     );
-    return res.render('cards/index', { title: 'Calling cards', cards });
+    return res.render('cards/index', { title: 'My calling card', cards });
   }
 
   @Public()
