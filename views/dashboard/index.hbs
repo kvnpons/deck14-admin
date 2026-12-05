@@ -15,61 +15,55 @@
 
   <section class="cards">
     <div class="card stat">
-      <div class="stat-label">Central Fund</div>
+      <div class="stat-label">Central Fund <span class="tip" tabindex="0" aria-label="Income − Expense − Loans + Loan payments − Assigned petty cash + Petty cash returns − Withdrawals (all time)">ⓘ<span class="tip-text" role="tooltip">Income − Expense − Loans + Loan payments − Assigned petty cash + Petty cash returns − Withdrawals (all time)</span></span></div>
       <div class="stat-value {{#if (isNegative balances.centralFund)}}negative{{/if}}">₱ {{formatMoney balances.centralFund}}</div>
-      <small class="muted">unassigned · income − expense − loans + loan payments − assigned petty cash + petty cash returns − withdrawals (all time)</small>
     </div>
     <div class="card stat">
-      <div class="stat-label">Petty Cash Funds</div>
+      <div class="stat-label">Petty Cash Funds <span class="tip" tabindex="0" aria-label="Assigned − Spent − Returned, summed across all users (all time)">ⓘ<span class="tip-text" role="tooltip">Assigned − Spent − Returned, summed across all users (all time)</span></span></div>
       <div class="stat-value">₱ {{formatMoney balances.pettyCashTotal}}</div>
-      <small class="muted">assigned to users, not yet spent (all time)</small>
     </div>
     <div class="card stat">
-      <div class="stat-label">Withdrawn</div>
+      <div class="stat-label">Withdrawn <span class="tip" tabindex="0" aria-label="Total central fund paid out to users as withdrawals (all time)">ⓘ<span class="tip-text" role="tooltip">Total central fund paid out to users as withdrawals (all time)</span></span></div>
       <div class="stat-value">₱ {{formatMoney balances.withdrawnTotal}}</div>
-      <small class="muted">central fund paid out to users (all time)</small>
     </div>
     <div class="card stat">
-      <div class="stat-label">Income</div>
+      <div class="stat-label">Income <span class="tip" tabindex="0" aria-label="Sum of income transactions in the selected date range">ⓘ<span class="tip-text" role="tooltip">Sum of income transactions in the selected date range</span></span></div>
       <div class="stat-value positive">₱ {{formatMoney funds.income}}</div>
     </div>
     <div class="card stat">
-      <div class="stat-label">Expense</div>
+      <div class="stat-label">Expense <span class="tip" tabindex="0" aria-label="Expenses + petty cash spent that is charged to an event, in the selected date range">ⓘ<span class="tip-text" role="tooltip">Expenses + petty cash spent that is charged to an event, in the selected date range</span></span></div>
       <div class="stat-value negative">₱ {{formatMoney funds.expense}}</div>
-      <small class="muted">expenses + petty cash spent on events</small>
     </div>
     <div class="card stat">
-      <div class="stat-label">Net</div>
+      <div class="stat-label">Net <span class="tip" tabindex="0" aria-label="Income − Expenses − all Petty cash spent (each peso counted once), in the selected date range">ⓘ<span class="tip-text" role="tooltip">Income − Expenses − all Petty cash spent (each peso counted once), in the selected date range</span></span></div>
       <div class="stat-value {{#if (isNegative funds.net)}}negative{{else}}positive{{/if}}">₱ {{formatMoney funds.net}}</div>
-      <small class="muted">income − expenses − all petty cash spent</small>
     </div>
     <div class="card stat">
-      <div class="stat-label">Outstanding Loans</div>
+      <div class="stat-label">Outstanding Loans <span class="tip" tabindex="0" aria-label="Loans given − Loan payments (all time)">ⓘ<span class="tip-text" role="tooltip">Loans given − Loan payments (all time)</span></span></div>
       <div class="stat-value">₱ {{formatMoney balances.loansOutstanding}}</div>
-      <small class="muted">loans − loan payments (all time)</small>
     </div>
     <div class="card stat">
-      <div class="stat-label">Loans Given</div>
+      <div class="stat-label">Loans Given <span class="tip" tabindex="0" aria-label="Sum of loans given to users in the selected date range">ⓘ<span class="tip-text" role="tooltip">Sum of loans given to users in the selected date range</span></span></div>
       <div class="stat-value">₱ {{formatMoney funds.loans}}</div>
     </div>
     <div class="card stat">
-      <div class="stat-label">Loan Payments</div>
+      <div class="stat-label">Loan Payments <span class="tip" tabindex="0" aria-label="Sum of loan payments received in the selected date range">ⓘ<span class="tip-text" role="tooltip">Sum of loan payments received in the selected date range</span></span></div>
       <div class="stat-value">₱ {{formatMoney funds.loanPayments}}</div>
     </div>
     <div class="card stat">
-      <div class="stat-label">Petty Cash Assigned</div>
+      <div class="stat-label">Petty Cash Assigned <span class="tip" tabindex="0" aria-label="Sum of petty cash assigned to users in the selected date range">ⓘ<span class="tip-text" role="tooltip">Sum of petty cash assigned to users in the selected date range</span></span></div>
       <div class="stat-value">₱ {{formatMoney funds.pettyAssigned}}</div>
     </div>
     <div class="card stat">
-      <div class="stat-label">Petty Cash Spent</div>
+      <div class="stat-label">Petty Cash Spent <span class="tip" tabindex="0" aria-label="Sum of petty cash expenses in the selected date range">ⓘ<span class="tip-text" role="tooltip">Sum of petty cash expenses in the selected date range</span></span></div>
       <div class="stat-value">₱ {{formatMoney funds.pettySpent}}</div>
     </div>
     <div class="card stat">
-      <div class="stat-label">Petty Cash Returned</div>
+      <div class="stat-label">Petty Cash Returned <span class="tip" tabindex="0" aria-label="Sum of unspent petty cash returned to the central fund in the selected date range">ⓘ<span class="tip-text" role="tooltip">Sum of unspent petty cash returned to the central fund in the selected date range</span></span></div>
       <div class="stat-value">₱ {{formatMoney funds.pettyReturned}}</div>
     </div>
     <div class="card stat">
-      <div class="stat-label">Withdrawn (period)</div>
+      <div class="stat-label">Withdrawn (period) <span class="tip" tabindex="0" aria-label="Sum of withdrawals paid out to users in the selected date range">ⓘ<span class="tip-text" role="tooltip">Sum of withdrawals paid out to users in the selected date range</span></span></div>
       <div class="stat-value">₱ {{formatMoney funds.withdrawn}}</div>
     </div>
   </section>
