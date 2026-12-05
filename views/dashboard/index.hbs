@@ -114,6 +114,15 @@
 
   <section class="card">
     <div class="card-head">
+      <h2>Where the funds are</h2>
+      <span class="muted">Total funds ₱ {{formatMoney balances.totalFunds}} · all time</span>
+    </div>
+    <div class="chart-box" id="funds-box"><canvas id="funds-chart"></canvas></div>
+    <p class="muted" id="funds-empty" style="display:none">No positive fund balances to chart yet.</p>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
       <h2>Top 10 pending bookings (Pending &amp; Confirmed)</h2>
       <a class="btn btn-link" href="/events?status=PENDING,CONFIRMED">View all</a>
     </div>
@@ -206,6 +215,36 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 <script>
   const data = {{{chartData}}};
+  (function () {
+    var slices = {{{fundSlices}}};
+    if (!slices.length) {
+      document.getElementById('funds-box').style.display = 'none';
+      document.getElementById('funds-empty').style.display = '';
+      return;
+    }
+    var palettes = {
+      central: ['#2e7d32'],
+      petty: ['#ef6c00', '#ffa726', '#ffcc80'],
+      loan: ['#6a1b9a', '#ab47bc', '#ce93d8']
+    };
+    var seen = { central: 0, petty: 0, loan: 0 };
+    var colors = slices.map(function (s) { var p = palettes[s.group]; return p[seen[s.group]++ % p.length]; });
+    var total = slices.reduce(function (a, s) { return a + s.value; }, 0);
+    new Chart(document.getElementById('funds-chart'), {
+      type: 'pie',
+      data: { labels: slices.map(function (s) { return s.label; }), datasets: [{ data: slices.map(function (s) { return s.value; }), backgroundColor: colors }] },
+      options: {
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'right' },
+          tooltip: { callbacks: { label: function (c) {
+            var pct = (c.parsed / total * 100).toFixed(1);
+            return ' ₱ ' + c.parsed.toLocaleString('en-PH', { minimumFractionDigits: 2 }) + ' (' + pct + '%)';
+          } } }
+        }
+      }
+    });
+  })();
   new Chart(document.getElementById('events-chart'), {
     type: 'line',
     data: { labels: data.months, datasets: [{ label: 'Events', data: data.counts, borderColor: '#424242', backgroundColor: 'rgba(66,66,66,0.15)', fill: true, tension: 0.25 }] },

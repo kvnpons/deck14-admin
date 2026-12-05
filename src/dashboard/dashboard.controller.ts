@@ -71,6 +71,7 @@ export class DashboardController {
       to,
       clamped,
       chartData: JSON.stringify(chartData).replace(/</g, '\\u003c'),
+      fundSlices: JSON.stringify(balances.fundSlices).replace(/</g, '\\u003c'),
       pending,
       funds,
       balances,

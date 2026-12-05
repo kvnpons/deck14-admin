@@ -29,6 +29,12 @@ export interface UserPettyCash {
 /** The partners who own the business equally; used for the Total Funds ownership split. */
 export const OWNERS = ['kevin', 'pauljohn'];
 
+export interface FundSlice {
+  label: string;
+  value: number;
+  group: 'central' | 'petty' | 'loan';
+}
+
 export interface FundBalances {
   // Current (all-time) balances, independent of the date range
   // income - expense - loans + loan payments - assigned petty cash + petty cash returns - withdrawals
@@ -38,6 +44,7 @@ export interface FundBalances {
   totalFunds: number; // central fund + petty cash funds still held + outstanding loans
   ownerShare: number; // totalFunds / owners
   owners: string[];
+  fundSlices: FundSlice[]; // positive components of totalFunds, for the pie chart
   pettyCashTotal: number; // sum of user petty cash balances
   users: UserPettyCash[];
 }
@@ -172,7 +179,17 @@ export class DashboardService {
     const loansOutstanding = round(t.LOAN - t.LOAN_PAYMENT);
     const pettyCashTotal = round(rows.reduce((a, r) => a + r.balance, 0));
     const totalFunds = round(centralFund + pettyCashTotal + loansOutstanding);
+
+    // Who holds what: central fund, each user's petty cash, each borrower's loan (+ legacy name-only loans).
+    const assignedLoans = round(rows.reduce((a, r) => a + r.loanOutstanding, 0));
+    const fundSlices: FundSlice[] = [
+      { label: 'Central fund', value: centralFund, group: 'central' as const },
+      ...rows.map((r) => ({ label: `Petty cash · ${r.username}`, value: r.balance, group: 'petty' as const })),
+      ...rows.map((r) => ({ label: `Loan · ${r.username}`, value: r.loanOutstanding, group: 'loan' as const })),
+      { label: 'Loan · unassigned', value: round(loansOutstanding - assignedLoans), group: 'loan' as const },
+    ].filter((s) => s.value > 0); // a pie can't show zero or negative slices
     return {
+      fundSlices,
       centralFund,
       loansOutstanding,
       totalFunds,

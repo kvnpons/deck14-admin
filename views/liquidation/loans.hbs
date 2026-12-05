@@ -26,6 +26,13 @@
     </div>
   </section>
 
+  {{#if hasChart}}
+  <section class="card">
+    <div class="card-head"><h2>Outstanding by borrower</h2></div>
+    <div class="chart-box"><canvas id="loans-chart"></canvas></div>
+  </section>
+  {{/if}}
+
   <section class="card">
     {{#if borrowers.length}}
     <table class="data-table">
@@ -35,6 +42,7 @@
           <th class="num">Loaned</th>
           <th class="num">Paid</th>
           <th class="num">Outstanding</th>
+          <th class="num">% of total</th>
           <th></th>
         </tr>
       </thead>
@@ -45,12 +53,13 @@
             <td class="num">{{formatMoney this.loaned}}</td>
             <td class="num">{{formatMoney this.paid}}</td>
             <td class="num"><strong>{{formatMoney this.outstanding}}</strong></td>
+            <td class="num">{{#if this.share}}{{this.share}}%{{else}}<span class="muted">—</span>{{/if}}</td>
             <td class="num">
               {{#if this.userId}}{{#if (gt this.outstanding 0)}}<a href="/liquidation/new?type=LOAN_PAYMENT&userId={{this.userId}}">Record payment</a>{{/if}}{{/if}}
             </td>
           </tr>
           <tr>
-            <td colspan="5">
+            <td colspan="6">
               <details>
                 <summary class="muted">History ({{this.entries.length}})</summary>
                 <table class="data-table">
@@ -81,4 +90,30 @@
     {{/if}}
   </section>
 </main>
+{{#if hasChart}}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script>
+  (function () {
+    var slices = {{{chartData}}};
+    var total = slices.reduce(function (a, s) { return a + s.value; }, 0);
+    var palette = ['#6a1b9a', '#ab47bc', '#ce93d8', '#8e24aa', '#4a148c', '#ba68c8'];
+    new Chart(document.getElementById('loans-chart'), {
+      type: 'pie',
+      data: {
+        labels: slices.map(function (s) { return s.label; }),
+        datasets: [{ data: slices.map(function (s) { return s.value; }), backgroundColor: slices.map(function (_, i) { return palette[i % palette.length]; }) }]
+      },
+      options: {
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'right' },
+          tooltip: { callbacks: { label: function (c) {
+            return ' ₱ ' + c.parsed.toLocaleString('en-PH', { minimumFractionDigits: 2 }) + ' (' + (c.parsed / total * 100).toFixed(1) + '%)';
+          } } }
+        }
+      }
+    });
+  })();
+</script>
+{{/if}}
 {{> footer}}

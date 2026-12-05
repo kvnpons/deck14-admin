@@ -47,10 +47,18 @@ export class LiquidationController {
     const borrowers = await this.liquidation.loanBook();
     const sum = (f: (b: (typeof borrowers)[number]) => number) =>
       Math.round(borrowers.reduce((a, b) => a + f(b), 0) * 100) / 100;
+    const totals = { loaned: sum((b) => b.loaned), paid: sum((b) => b.paid), outstanding: sum((b) => b.outstanding) };
+    const chart = borrowers.filter((b) => b.outstanding > 0).map((b) => ({ label: b.name, value: b.outstanding }));
     return {
       title: 'Loan balances',
-      borrowers: borrowers.map((b) => ({ ...b, entries: [...b.entries].reverse() })), // newest first
-      totals: { loaned: sum((b) => b.loaned), paid: sum((b) => b.paid), outstanding: sum((b) => b.outstanding) },
+      borrowers: borrowers.map((b) => ({
+        ...b,
+        entries: [...b.entries].reverse(), // newest first
+        share: b.outstanding > 0 && totals.outstanding > 0 ? ((b.outstanding / totals.outstanding) * 100).toFixed(1) : '',
+      })),
+      totals,
+      hasChart: chart.length > 0,
+      chartData: JSON.stringify(chart).replace(/</g, '\\u003c'),
     };
   }
 
