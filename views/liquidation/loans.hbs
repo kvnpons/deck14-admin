@@ -1,0 +1,84 @@
+{{> head}}
+{{> nav}}
+<main class="container">
+  {{> flash}}
+  <div class="page-head">
+    <h1>Loan balances</h1>
+    <div class="actions">
+      <a class="btn btn-link" href="/liquidation">Back to liquidation</a>
+      <a class="btn btn-link" href="/liquidation/new?type=LOAN">Give loan</a>
+      <a class="btn btn-primary" href="/liquidation/new?type=LOAN_PAYMENT">Record payment</a>
+    </div>
+  </div>
+
+  <section class="cards">
+    <div class="card stat">
+      <div class="stat-label">Total loaned</div>
+      <div class="stat-value">₱ {{formatMoney totals.loaned}}</div>
+    </div>
+    <div class="card stat">
+      <div class="stat-label">Total paid</div>
+      <div class="stat-value">₱ {{formatMoney totals.paid}}</div>
+    </div>
+    <div class="card stat">
+      <div class="stat-label">Outstanding</div>
+      <div class="stat-value {{#if (isNegative totals.outstanding)}}negative{{/if}}">₱ {{formatMoney totals.outstanding}}</div>
+    </div>
+  </section>
+
+  <section class="card">
+    {{#if borrowers.length}}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Borrower</th>
+          <th class="num">Loaned</th>
+          <th class="num">Paid</th>
+          <th class="num">Outstanding</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each borrowers}}
+          <tr>
+            <td>{{this.name}}{{#if this.legacy}} <span class="muted">(legacy, no user)</span>{{/if}}</td>
+            <td class="num">{{formatMoney this.loaned}}</td>
+            <td class="num">{{formatMoney this.paid}}</td>
+            <td class="num"><strong>{{formatMoney this.outstanding}}</strong></td>
+            <td class="num">
+              {{#if this.userId}}{{#if (gt this.outstanding 0)}}<a href="/liquidation/new?type=LOAN_PAYMENT&userId={{this.userId}}">Record payment</a>{{/if}}{{/if}}
+            </td>
+          </tr>
+          <tr>
+            <td colspan="5">
+              <details>
+                <summary class="muted">History ({{this.entries.length}})</summary>
+                <table class="data-table">
+                  <thead>
+                    <tr><th>Date</th><th>Type</th><th>Description</th><th class="num">Amount</th><th class="num">Balance after</th><th></th></tr>
+                  </thead>
+                  <tbody>
+                    {{#each this.entries}}
+                      <tr>
+                        <td>{{formatDate this.occurredAt}}</td>
+                        <td><span class="pill pill-{{this.type}}">{{this.type}}</span></td>
+                        <td>{{this.description}}</td>
+                        <td class="num">{{formatMoney this.amount}}</td>
+                        <td class="num">{{formatMoney this.balance}}</td>
+                        <td><a href="/liquidation/{{this.id}}/edit">Edit</a></td>
+                      </tr>
+                    {{/each}}
+                  </tbody>
+                </table>
+              </details>
+            </td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{else}}
+      <p class="muted">No loans recorded.</p>
+    {{/if}}
+  </section>
+</main>
+{{> footer}}

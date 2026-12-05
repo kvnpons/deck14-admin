@@ -3,12 +3,23 @@ import { TransactionType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTransactionDto } from './dto/transaction.dto';
 
+export interface LoanEntry {
+  id: string;
+  occurredAt: Date;
+  type: TransactionType; // LOAN | LOAN_PAYMENT
+  description: string;
+  amount: number;
+  balance: number; // running outstanding balance after this entry
+}
+
 export interface BorrowerLedger {
+  userId: string | null;
   name: string;
   legacy: boolean; // true for old loans recorded against a free-text name (no user)
   loaned: number;
   paid: number;
   outstanding: number;
+  entries: LoanEntry[];
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -147,42 +158,47 @@ export class LiquidationService {
     };
   }
 
-  /** Loans, repayments and outstanding balance per borrower. Petty cash funds are on the dashboard. */
-  async borrowerLedger(): Promise<BorrowerLedger[]> {
-    const [byUser, legacy, users] = await Promise.all([
-      this.prisma.transaction.groupBy({
-        by: ['userId', 'type'],
-        where: { userId: { not: null }, type: { in: [TransactionType.LOAN, TransactionType.LOAN_PAYMENT] } },
-        _sum: { amount: true },
-      }),
-      this.prisma.transaction.groupBy({
-        by: ['employeeName'],
-        where: { type: TransactionType.LOAN, userId: null, employeeName: { not: null } },
-        _sum: { amount: true },
+  /** Every borrower's loans and repayments with a running balance. Petty cash funds are on the dashboard. */
+  async loanBook(): Promise<BorrowerLedger[]> {
+    const [txns, users] = await Promise.all([
+      this.prisma.transaction.findMany({
+        where: { type: { in: [TransactionType.LOAN, TransactionType.LOAN_PAYMENT] } },
+        orderBy: [{ occurredAt: 'asc' }, { createdAt: 'asc' }],
       }),
       this.prisma.user.findMany({ select: { id: true, username: true } }),
     ]);
-
     const names = new Map(users.map((u) => [u.id, u.username]));
-    const acc = new Map<string, { loaned: number; paid: number }>();
-    for (const r of byUser) {
-      const e = acc.get(r.userId!) || { loaned: 0, paid: 0 };
-      const v = Number(r._sum.amount ?? 0);
-      if (r.type === TransactionType.LOAN) e.loaned = v;
-      else e.paid = v;
-      acc.set(r.userId!, e);
+
+    const books = new Map<string, BorrowerLedger>();
+    for (const t of txns) {
+      // Legacy loans have no user; they are grouped by their free-text name.
+      const key = t.userId ? `u:${t.userId}` : `n:${(t.employeeName || '').toLowerCase()}`;
+      let b = books.get(key);
+      if (!b) {
+        b = {
+          userId: t.userId,
+          name: t.userId ? names.get(t.userId) || 'Unknown user' : t.employeeName || 'Unknown',
+          legacy: !t.userId,
+          loaned: 0,
+          paid: 0,
+          outstanding: 0,
+          entries: [],
+        };
+        books.set(key, b);
+      }
+      const amount = Number(t.amount);
+      if (t.type === TransactionType.LOAN) b.loaned = round(b.loaned + amount);
+      else b.paid = round(b.paid + amount);
+      b.outstanding = round(b.loaned - b.paid);
+      b.entries.push({
+        id: t.id,
+        occurredAt: t.occurredAt,
+        type: t.type,
+        description: t.description,
+        amount,
+        balance: b.outstanding,
+      });
     }
-    const rows: BorrowerLedger[] = [...acc.entries()].map(([id, e]) => ({
-      name: names.get(id) || 'Unknown user',
-      legacy: false,
-      loaned: e.loaned,
-      paid: e.paid,
-      outstanding: round(e.loaned - e.paid),
-    }));
-    for (const l of legacy) {
-      const loaned = Number(l._sum.amount ?? 0);
-      rows.push({ name: l.employeeName!, legacy: true, loaned, paid: 0, outstanding: loaned });
-    }
-    return rows.sort((a, b) => b.outstanding - a.outstanding);
+    return [...books.values()].sort((a, b) => b.outstanding - a.outstanding || a.name.localeCompare(b.name));
   }
 }

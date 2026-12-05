@@ -26,12 +26,18 @@ export interface UserPettyCash {
   loanOutstanding: number; // loans - loan payments
 }
 
+/** The partners who own the business equally; used for the Total Funds ownership split. */
+export const OWNERS = ['kevin', 'pauljohn'];
+
 export interface FundBalances {
   // Current (all-time) balances, independent of the date range
   // income - expense - loans + loan payments - assigned petty cash + petty cash returns - withdrawals
   centralFund: number;
   withdrawnTotal: number;
   loansOutstanding: number; // all loans - all loan payments (incl. legacy name-only loans)
+  totalFunds: number; // central fund + petty cash funds still held + outstanding loans
+  ownerShare: number; // totalFunds / owners
+  owners: string[];
   pettyCashTotal: number; // sum of user petty cash balances
   users: UserPettyCash[];
 }
@@ -163,11 +169,17 @@ export class DashboardService {
         t.PETTY_CASH_RETURN -
         t.WITHDRAWAL,
     );
+    const loansOutstanding = round(t.LOAN - t.LOAN_PAYMENT);
+    const pettyCashTotal = round(rows.reduce((a, r) => a + r.balance, 0));
+    const totalFunds = round(centralFund + pettyCashTotal + loansOutstanding);
     return {
       centralFund,
-      loansOutstanding: round(t.LOAN - t.LOAN_PAYMENT),
+      loansOutstanding,
+      totalFunds,
+      ownerShare: round(totalFunds / OWNERS.length),
+      owners: OWNERS,
       withdrawnTotal: round(rows.reduce((a, r) => a + r.withdrawn, 0)),
-      pettyCashTotal: round(rows.reduce((a, r) => a + r.balance, 0)),
+      pettyCashTotal,
       users: rows,
     };
   }

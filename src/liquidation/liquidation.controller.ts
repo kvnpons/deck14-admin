@@ -27,7 +27,7 @@ export class LiquidationController {
   async index(@Query('type') type?: TransactionType, @Query('eventId') eventId?: string) {
     const [transactions, ledger, events] = await Promise.all([
       this.liquidation.listTransactions({ type, eventId: eventId || undefined }),
-      this.liquidation.borrowerLedger(),
+      this.liquidation.loanBook(),
       this.liquidation.listEventsForSelect(),
     ]);
     return {
@@ -41,12 +41,26 @@ export class LiquidationController {
     };
   }
 
+  @Get('loans')
+  @Render('liquidation/loans')
+  async loans() {
+    const borrowers = await this.liquidation.loanBook();
+    const sum = (f: (b: (typeof borrowers)[number]) => number) =>
+      Math.round(borrowers.reduce((a, b) => a + f(b), 0) * 100) / 100;
+    return {
+      title: 'Loan balances',
+      borrowers: borrowers.map((b) => ({ ...b, entries: [...b.entries].reverse() })), // newest first
+      totals: { loaned: sum((b) => b.loaned), paid: sum((b) => b.paid), outstanding: sum((b) => b.outstanding) },
+    };
+  }
+
   @Get('new')
   @Render('liquidation/new')
   async newPage(
     @Query('type') type?: TransactionType,
     @Query('eventId') eventId?: string,
     @Query('redirectTo') redirectTo?: string,
+    @Query('userId') userId?: string,
   ) {
     const [events, users] = await Promise.all([
       this.liquidation.listEventsForSelect(),
@@ -59,6 +73,7 @@ export class LiquidationController {
       users,
       selectedType: type || TransactionType.INCOME,
       selectedEventId: eventId || '',
+      selectedUserId: userId || '',
       redirectTo: safeRedirect(redirectTo),
     };
   }

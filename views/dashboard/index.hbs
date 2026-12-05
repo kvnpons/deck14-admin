@@ -15,6 +15,11 @@
 
   <section class="cards">
     <div class="card stat">
+      <div class="stat-label">Total Funds <span class="tip" tabindex="0" aria-label="Central fund + Petty cash funds still held by users + Outstanding loans (all time)">ⓘ<span class="tip-text" role="tooltip">Central fund + Petty cash funds still held by users (assigned − spent − returned) + Outstanding loans (all time)</span></span></div>
+      <div class="stat-value {{#if (isNegative balances.totalFunds)}}negative{{/if}}">₱ {{formatMoney balances.totalFunds}}</div>
+      <small class="muted">Partial ownership: ₱ {{formatMoney balances.ownerShare}} each ({{#each balances.owners}}{{#unless @first}} &amp; {{/unless}}{{this}}{{/each}})</small>
+    </div>
+    <div class="card stat">
       <div class="stat-label">Central Fund <span class="tip" tabindex="0" aria-label="Income − Expense − Loans + Loan payments − Assigned petty cash + Petty cash returns − Withdrawals (all time)">ⓘ<span class="tip-text" role="tooltip">Income − Expense − Loans + Loan payments − Assigned petty cash + Petty cash returns − Withdrawals (all time)</span></span></div>
       <div class="stat-value {{#if (isNegative balances.centralFund)}}negative{{/if}}">₱ {{formatMoney balances.centralFund}}</div>
     </div>
@@ -39,7 +44,7 @@
       <div class="stat-value {{#if (isNegative funds.net)}}negative{{else}}positive{{/if}}">₱ {{formatMoney funds.net}}</div>
     </div>
     <div class="card stat">
-      <div class="stat-label">Outstanding Loans <span class="tip" tabindex="0" aria-label="Loans given − Loan payments (all time)">ⓘ<span class="tip-text" role="tooltip">Loans given − Loan payments (all time)</span></span></div>
+      <div class="stat-label"><a href="/liquidation/loans">Outstanding Loans</a> <span class="tip" tabindex="0" aria-label="Loans given − Loan payments (all time)">ⓘ<span class="tip-text" role="tooltip">Loans given − Loan payments (all time)</span></span></div>
       <div class="stat-value">₱ {{formatMoney balances.loansOutstanding}}</div>
     </div>
     <div class="card stat">
