@@ -139,7 +139,7 @@ export class DashboardService {
         where: {
           eventId: { not: null },
           event: { is: { eventDate: { gte: range.from, lte: range.to } } },
-          type: { in: [TransactionType.INCOME, TransactionType.EXPENSE] },
+          type: { in: [TransactionType.INCOME, TransactionType.EXPENSE, TransactionType.PETTY_CASH_EXPENSE] },
         },
         _sum: { amount: true },
       }),
@@ -150,7 +150,7 @@ export class DashboardService {
       const e = sums.get(g.eventId) || { income: 0, expense: 0 };
       const v = Number(g._sum.amount ?? 0);
       if (g.type === TransactionType.INCOME) e.income = v;
-      else e.expense = v;
+      else e.expense += v; // EXPENSE + event-linked PETTY_CASH_EXPENSE
       sums.set(g.eventId, e);
     }
 

@@ -29,8 +29,8 @@
       <input type="date" name="occurredAt" />
     </label>
 
-    <label data-show-when="INCOME,EXPENSE">
-      <span>Event</span>
+    <label data-show-when="INCOME,EXPENSE,PETTY_CASH_EXPENSE">
+      <span>Event <small class="muted" data-show-when="PETTY_CASH_EXPENSE">(optional — charges the expense to the event)</small></span>
       <select name="eventId">
         <option value="">— select event —</option>
         {{#each events}}

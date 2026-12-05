@@ -175,7 +175,7 @@ export class EventsService {
     let expense = 0;
     for (const t of event.transactions) {
       if (t.type === TransactionType.INCOME) income += Number(t.amount);
-      else if (t.type === TransactionType.EXPENSE) expense += Number(t.amount);
+      else if (t.type === TransactionType.EXPENSE || t.type === TransactionType.PETTY_CASH_EXPENSE) expense += Number(t.amount);
     }
     return { income, expense, net: Math.round((income - expense) * 100) / 100 };
   }

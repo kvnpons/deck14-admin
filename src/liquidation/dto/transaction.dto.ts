@@ -45,8 +45,13 @@ export class CreateTransactionDto {
   @IsDateString()
   occurredAt?: string;
 
-  // Required for INCOME/EXPENSE
-  @ValidateIf((o) => o.type === TransactionType.INCOME || o.type === TransactionType.EXPENSE)
+  // Required for INCOME/EXPENSE; optional for PETTY_CASH_EXPENSE (charges the spend to that event).
+  @ValidateIf(
+    (o) =>
+      o.type === TransactionType.INCOME ||
+      o.type === TransactionType.EXPENSE ||
+      (o.type === TransactionType.PETTY_CASH_EXPENSE && !!o.eventId),
+  )
   @IsString()
   @IsNotEmpty({ message: 'Income/expense must be tied to an event' })
   eventId?: string;

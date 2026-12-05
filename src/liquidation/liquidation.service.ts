@@ -46,7 +46,10 @@ export class LiquidationService {
       dto.type === TransactionType.PETTY_CASH_EXPENSE ||
       dto.type === TransactionType.WITHDRAWAL;
 
-    if (eventOnly) {
+    // Petty cash spends may optionally be charged to an event.
+    const pettyEventId = dto.type === TransactionType.PETTY_CASH_EXPENSE ? dto.eventId || null : null;
+
+    if (eventOnly || pettyEventId) {
       const event = await this.prisma.event.findUnique({ where: { id: dto.eventId } });
       if (!event) throw new BadRequestException('Selected event does not exist');
     }
@@ -62,7 +65,7 @@ export class LiquidationService {
         amount: dto.amount,
         description: dto.description,
         occurredAt: dto.occurredAt ? new Date(dto.occurredAt) : new Date(),
-        eventId: eventOnly ? dto.eventId : null,
+        eventId: eventOnly ? dto.eventId : pettyEventId,
         employeeName: loan ? dto.employeeName : null,
         userId: userBound ? dto.userId : null,
       },
