@@ -5,7 +5,8 @@ import { PrismaService } from '../prisma/prisma.service';
 export interface FundSummary {
   // Within the selected date range
   income: number;
-  expense: number;
+  expense: number; // EXPENSE + petty cash spends charged to an event (matches the event P&L table)
+  net: number; // income - EXPENSE - all petty cash spent (each peso counted once)
   loans: number;
   pettyAssigned: number;
   pettySpent: number;
@@ -70,10 +71,19 @@ export class DashboardService {
   }
 
   async getFundSummary(range: DateRange): Promise<FundSummary> {
-    const t = await this.sumByType({ occurredAt: { gte: range.from, lte: range.to } });
+    const where = { occurredAt: { gte: range.from, lte: range.to } };
+    const [t, linked] = await Promise.all([
+      this.sumByType(where),
+      this.prisma.transaction.aggregate({
+        where: { ...where, type: TransactionType.PETTY_CASH_EXPENSE, eventId: { not: null } },
+        _sum: { amount: true },
+      }),
+    ]);
+    const round = (n: number) => Math.round(n * 100) / 100;
     return {
       income: t.INCOME,
-      expense: t.EXPENSE,
+      expense: round(t.EXPENSE + Number(linked._sum.amount ?? 0)),
+      net: round(t.INCOME - t.EXPENSE - t.PETTY_CASH_EXPENSE),
       loans: t.LOAN,
       pettyAssigned: t.PETTY_CASH_ASSIGN,
       pettySpent: t.PETTY_CASH_EXPENSE,

@@ -36,6 +36,12 @@
     <div class="card stat">
       <div class="stat-label">Expense</div>
       <div class="stat-value negative">₱ {{formatMoney funds.expense}}</div>
+      <small class="muted">expenses + petty cash spent on events</small>
+    </div>
+    <div class="card stat">
+      <div class="stat-label">Net</div>
+      <div class="stat-value {{#if (isNegative funds.net)}}negative{{else}}positive{{/if}}">₱ {{formatMoney funds.net}}</div>
+      <small class="muted">income − expenses − all petty cash spent</small>
     </div>
     <div class="card stat">
       <div class="stat-label">Outstanding Loans</div>
